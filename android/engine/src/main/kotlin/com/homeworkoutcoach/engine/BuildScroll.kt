@@ -1,0 +1,133 @@
+package com.homeworkoutcoach.engine
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+
+/** Something being built, such as Fit, Study or Work. */
+data class Area(val id: String, val name: String, val rule: AreaRule)
+
+/** When an area's day counts as met. */
+sealed interface AreaRule {
+    /** At least [minutes] of building on the days in [days]; other days are left out of the streak. */
+    data class Minutes(val minutes: Int, val days: Set<DayOfWeek> = DayOfWeek.entries.toSet()) : AreaRule
+
+    /** A workout on a planned workout day. A day without one planned is rest, and rest counts as met. */
+    data object Workout : AreaRule
+}
+
+/** What happened on one day: minutes built per area id, minutes in the picked apps, and the workout plan. */
+data class BuildDay(
+    val date: LocalDate,
+    val build: Map<String, Int> = emptyMap(),
+    val scrollMinutes: Int = 0,
+    val workoutPlanned: Boolean = false,
+    val workedOut: Boolean = false,
+) {
+    val builtMinutes: Int get() = build.values.sum()
+}
+
+enum class DayMark {
+    MET,
+    MISSED,
+
+    /** Not counted either way (Work at the weekend, say). */
+    OFF,
+}
+
+/** A streak: [days] in a row, and whether today is already in it ([todayDone]) or still to do. */
+data class Streak(val days: Int, val todayDone: Boolean)
+
+/** Build against scroll, and the streaks that come from it. */
+object BuildScroll {
+    val starterAreas = listOf(
+        Area("fit", "Fit", AreaRule.Workout),
+        Area("study", "Study", AreaRule.Minutes(30)),
+        Area("work", "Work", AreaRule.Minutes(120, DayOfWeek.entries.toSet() - DayOfWeek.SATURDAY - DayOfWeek.SUNDAY)),
+    )
+
+    /** A day is won when more was built than scrolled. A day with nothing built is never won. */
+    fun won(day: BuildDay): Boolean = day.builtMinutes > day.scrollMinutes
+
+    fun mark(area: Area, day: BuildDay): DayMark = when (val r = area.rule) {
+        is AreaRule.Minutes -> when {
+            day.date.dayOfWeek !in r.days -> DayMark.OFF
+            (day.build[area.id] ?: 0) >= r.minutes -> DayMark.MET
+            else -> DayMark.MISSED
+        }
+        AreaRule.Workout -> if (day.workedOut || !day.workoutPlanned) DayMark.MET else DayMark.MISSED
+    }
+
+    /** Won days in a row up to [today]. [since] is the first day counted (when tracking began). */
+    fun mainStreak(today: LocalDate, since: LocalDate, day: (LocalDate) -> BuildDay): Streak =
+        streak(today, since) { d -> if (won(day(d))) DayMark.MET else DayMark.MISSED }
+
+    /** [area]'s met days in a row up to [today]; days it is off neither count nor break it. */
+    fun areaStreak(area: Area, today: LocalDate, since: LocalDate, day: (LocalDate) -> BuildDay): Streak =
+        streak(today, since) { d -> mark(area, day(d)) }
+
+    /** Today counts once met; until then the streak runs to yesterday, as today is not over. */
+    private fun streak(today: LocalDate, since: LocalDate, mark: (LocalDate) -> DayMark): Streak {
+        val todayMark = mark(today)
+        var count = if (todayMark == DayMark.MET) 1 else 0
+        var d = today.minusDays(1)
+        while (!d.isBefore(since)) {
+            when (mark(d)) {
+                DayMark.MET -> count++
+                DayMark.OFF -> Unit
+                DayMark.MISSED -> break
+            }
+            d = d.minusDays(1)
+        }
+        return Streak(count, todayMark == DayMark.MET)
+    }
+}
+
+/** How much scroll time building earns. */
+data class EarnRules(
+    val buildMinutes: Int = 25,
+    val earnsMinutes: Int = 5,
+    val freeMinutes: Int = 10,
+    val emergencyMinutes: Int = 2,
+    val emergenciesPerDay: Int = 2,
+    val emergencyWaitSeconds: Int = 30,
+)
+
+enum class GateAction {
+    /** Let the app open. */
+    ALLOW,
+
+    /** Show today's numbers and the choices first. */
+    PROMPT,
+
+    /** No time left: cover the app. */
+    BLOCK,
+}
+
+/** Earned scroll time, and what happens when a picked app opens. */
+object Earn {
+    private const val MINUTE = 60_000L
+    const val RETURN_GRACE_MS = 60_000L
+
+    /** Scroll time earned by [builtMinutes], in proportion (25 minutes earn 5, so one minute earns 12 seconds). */
+    fun earnedMillis(builtMinutes: Int, rules: EarnRules = EarnRules()): Long =
+        builtMinutes * MINUTE * rules.earnsMinutes / rules.buildMinutes
+
+    /** Time left today: the free allowance, plus what was earned and emergency time, less what was used. Never below 0. */
+    fun balanceMillis(builtMinutes: Int, scrolledMillis: Long, emergenciesUsed: Int, rules: EarnRules = EarnRules()): Long {
+        val total = rules.freeMinutes * MINUTE + earnedMillis(builtMinutes, rules) + emergenciesUsed * rules.emergencyMinutes * MINUTE
+        return (total - scrolledMillis).coerceAtLeast(0)
+    }
+
+    fun canUseEmergency(used: Int, rules: EarnRules = EarnRules()): Boolean = used < rules.emergenciesPerDay
+
+    /**
+     * A picked app opening: blocked with no time left; let through when it was left under a minute ago (or "Open anyway"
+     * was chosen and it was not left since, which [passed] says); otherwise the prompt first.
+     */
+    fun onOpen(balanceMillis: Long, millisSinceLeft: Long?, passed: Boolean = false): GateAction = when {
+        balanceMillis <= 0 -> GateAction.BLOCK
+        passed -> GateAction.ALLOW
+        millisSinceLeft != null && millisSinceLeft < RETURN_GRACE_MS -> GateAction.ALLOW
+        else -> GateAction.PROMPT
+    }
+}
