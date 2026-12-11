@@ -80,6 +80,13 @@ data class UserSettings(
     val habitTickHintSeen: Boolean = false,
     /** Listen for "Wick" voice commands (a microphone service with a notification). Off until switched on. */
     val listenForWick: Boolean = false,
+    /** Package names of the apps picked as mindless (scroll). */
+    val scrollApps: List<String> = emptyList(),
+    /** The first day build and scroll were counted (epoch day); streaks do not reach before it. */
+    val buildSinceEpochDay: Long? = null,
+    /** The day [emergenciesUsed] counts for (epoch day). */
+    val emergencyEpochDay: Long? = null,
+    val emergenciesUsed: Int = 0,
 ) {
     fun equipment(): Equipment = Equipment(bench, dumbbellsKg.toSet())
 
@@ -106,4 +113,6 @@ data class Workout(
     val painIds: Set<String> = emptySet(),
     /** The day (epoch day) of the skipped workout this one makes up, or null for a workout done on its own day. */
     val madeUpForEpochDay: Long? = null,
+    /** From opening the workout to saving it; null for workouts saved before this was kept. */
+    val durationMinutes: Int? = null,
 )

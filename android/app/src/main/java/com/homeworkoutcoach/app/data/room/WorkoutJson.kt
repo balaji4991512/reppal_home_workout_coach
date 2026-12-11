@@ -39,6 +39,7 @@ internal object WorkoutJson {
         }),
         painIdsJson = json.encodeToString(ids, w.painIds.toList()),
         madeUpForEpochDay = w.madeUpForEpochDay,
+        durationMinutes = w.durationMinutes,
     )
 
     fun fromEntity(e: WorkoutEntity) = Workout(
@@ -52,5 +53,6 @@ internal object WorkoutJson {
         ),
         painIds = json.decodeFromString(ids, e.painIdsJson).toSet(),
         madeUpForEpochDay = e.madeUpForEpochDay,
+        durationMinutes = e.durationMinutes,
     )
 }

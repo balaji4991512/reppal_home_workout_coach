@@ -40,6 +40,25 @@ data class WorkoutEntity(
     val setsJson: String,
     val painIdsJson: String,
     val madeUpForEpochDay: Long? = null,
+    /** Added at version 15. */
+    val durationMinutes: Int? = null,
+)
+
+/** Building time added by hand: [minutes] for [areaId] on [epochDay]. Added at version 15. */
+@Entity(tableName = "build_entry")
+data class BuildEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val epochDay: Long,
+    val areaId: String,
+    val minutes: Int,
+    val addedMillis: Long,
+)
+
+/** Minutes spent in the picked apps on [epochDay], kept as Android only holds usage for a few days. Added at version 15. */
+@Entity(tableName = "scroll_day")
+data class ScrollDayEntity(
+    @PrimaryKey val epochDay: Long,
+    val minutes: Int,
 )
 
 /** One weigh-in. [source] is "scale" or "manual". */
@@ -232,6 +251,30 @@ interface WorkoutDao {
 }
 
 @Dao
+interface BuildDao {
+    @Query("SELECT * FROM build_entry ORDER BY epochDay, id")
+    fun observeEntries(): Flow<List<BuildEntryEntity>>
+
+    @Insert
+    suspend fun insert(entry: BuildEntryEntity): Long
+
+    @Query("DELETE FROM build_entry WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM scroll_day")
+    fun observeScrollDays(): Flow<List<ScrollDayEntity>>
+
+    @Upsert
+    suspend fun upsertScrollDay(day: ScrollDayEntity)
+
+    @Query("DELETE FROM build_entry")
+    suspend fun clearEntries()
+
+    @Query("DELETE FROM scroll_day")
+    suspend fun clearScrollDays()
+}
+
+@Dao
 interface BodyWeightDao {
     @Query("SELECT * FROM body_weight ORDER BY dateMillis, id")
     fun observeAll(): Flow<List<BodyWeightEntity>>
@@ -400,17 +443,17 @@ interface JournalDao {
         ExerciseStateEntity::class, SwapEntity::class, WorkoutEntity::class, BodyWeightEntity::class,
         HabitEntity::class, HabitEntryEntity::class, TaskEntity::class,
         RoutineEntity::class, RoutineItemEntity::class, RoutineDoneEntity::class, JournalEntity::class, GoalEntity::class, FocusSessionEntity::class,
-        WeeklyReflectionEntity::class,
+        WeeklyReflectionEntity::class, BuildEntryEntity::class, ScrollDayEntity::class,
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
     // 2: body_weight table added. 3: habit and habit_entry tables added. 4: task table added.
-    // 5: routine, routine_item and routine_done tables added. 6: journal_entry table added. 7: goal table added. 8: focus_session table added. 9: weekly_reflection table added. 10: task.endMinuteOfDay added. 11: workout.madeUpForEpochDay added. 12: habit.reminderMinuteOfDay added. 13: habit.reminderMinutes added (many reminders; the older single column is still read). 14: focus_session.tag and habit.focusTag added.
+    // 5: routine, routine_item and routine_done tables added. 6: journal_entry table added. 7: goal table added. 8: focus_session table added. 9: weekly_reflection table added. 10: task.endMinuteOfDay added. 11: workout.madeUpForEpochDay added. 12: habit.reminderMinuteOfDay added. 13: habit.reminderMinutes added (many reminders; the older single column is still read). 14: focus_session.tag and habit.focusTag added. 15: build_entry and scroll_day tables, workout.durationMinutes added.
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
-        AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14),
+        AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {
@@ -425,6 +468,7 @@ abstract class TrainingDatabase : RoomDatabase() {
     abstract fun goals(): GoalDao
     abstract fun focus(): FocusDao
     abstract fun reflections(): ReflectionDao
+    abstract fun build(): BuildDao
 
     companion object {
         fun create(context: Context): TrainingDatabase =

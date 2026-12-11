@@ -56,6 +56,7 @@ class AppContainer(private val context: Context) {
     val journal: JournalRepository by lazy { RoomJournalRepository(database) }
     val goals: GoalRepository by lazy { RoomGoalRepository(database) }
     val focus: FocusRepository by lazy { RoomFocusRepository(database) }
+    val build: com.homeworkoutcoach.app.data.BuildRepository by lazy { com.homeworkoutcoach.app.data.room.RoomBuildRepository(database) }
     val reflections: ReflectionRepository by lazy { RoomReflectionRepository(database) }
     val focusSessions: FocusSessions by lazy { FocusSessions(settings, focus, AndroidFocusAlarms(context)) }
     val concerns: ConcernMapper by lazy { KeywordConcernMapper(library) }

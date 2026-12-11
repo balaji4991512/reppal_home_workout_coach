@@ -272,3 +272,28 @@ class InMemoryReflectionRepository : ReflectionRepository {
         state.value = emptyList()
     }
 }
+
+class InMemoryBuildRepository : com.homeworkoutcoach.app.data.BuildRepository {
+    private val entries = MutableStateFlow<List<com.homeworkoutcoach.app.data.BuildEntry>>(emptyList())
+    private val scroll = MutableStateFlow<Map<Long, Int>>(emptyMap())
+    private var nextId = 1L
+
+    override fun entries(): Flow<List<com.homeworkoutcoach.app.data.BuildEntry>> = entries
+
+    override suspend fun add(entry: com.homeworkoutcoach.app.data.BuildEntry): Long {
+        val id = nextId++
+        entries.update { it + entry.copy(id = id) }
+        return id
+    }
+
+    override suspend fun delete(id: Long) = entries.update { list -> list.filterNot { it.id == id } }
+
+    override fun scrollDays(): Flow<Map<Long, Int>> = scroll
+
+    override suspend fun saveScrollDay(epochDay: Long, minutes: Int) = scroll.update { it + (epochDay to minutes) }
+
+    override suspend fun wipe() {
+        entries.value = emptyList()
+        scroll.value = emptyMap()
+    }
+}

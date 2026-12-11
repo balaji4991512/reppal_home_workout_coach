@@ -257,7 +257,10 @@ class WorkoutViewModel(
         _state.value = WorkoutState.Saving
         viewModelScope.launch {
             val history = training.workouts().first()
-            val result = done.finish(startedAt, madeUpFor)
+            val finished = done.finish(startedAt, madeUpFor)
+            // Its length counts as Fit building time; a workout left open for hours counts at most 3 hours.
+            val minutes = ((now() - startedAt) / 60_000L).toInt().coerceIn(1, 180)
+            val result = finished.copy(workout = finished.workout.copy(durationMinutes = minutes))
             actions.finishWorkout(result)
             _state.value = WorkoutState.Done(DonePresenter(lib).present(result, history, done.equipment))
         }
