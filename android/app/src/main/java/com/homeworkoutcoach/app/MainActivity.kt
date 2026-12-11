@@ -35,8 +35,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    /** A page asked for from outside (the gate's "Start a focus session"), opened once the app is showing. */
+    private var openRequest by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        openRequest = intent.getStringExtra(OPEN)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openRequest = intent.getStringExtra(OPEN)
         enableEdgeToEdge()
         setContent { App() }
     }
@@ -99,8 +108,15 @@ class MainActivity : ComponentActivity() {
                     appName, s, account, vm::setTheme, vm::setListenForWick,
                     onSignIn = { signingIn = true },
                     onSignOut = vm::signOut,
+                    openRequest = openRequest,
+                    onOpenHandled = { openRequest = null },
                 )
             }
         }
+    }
+
+    companion object {
+        /** Extra naming a page to open: "focus" or "workout". */
+        const val OPEN = "open"
     }
 }

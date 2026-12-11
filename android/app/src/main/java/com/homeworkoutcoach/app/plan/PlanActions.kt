@@ -63,6 +63,7 @@ class PlanActions(
     private val focus: FocusRepository? = null,
     private val reflections: ReflectionRepository? = null,
     private val today: () -> java.time.LocalDate = { java.time.LocalDate.now() },
+    private val build: com.homeworkoutcoach.app.data.BuildRepository? = null,
 ) {
     /**
      * Save the setup and start a new week [buildPlan]. The first build forgets any exercise states so starting
@@ -133,6 +134,7 @@ class PlanActions(
         goals?.wipe()
         focus?.wipe()
         reflections?.wipe()
+        build?.wipe()
         settings.reset()
     }
 

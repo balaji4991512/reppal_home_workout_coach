@@ -29,8 +29,18 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
-    <!-- Lets the app find the phone's speech recognition service (Android 11+ package visibility). -->
+    <!-- Time in the picked apps (Instagram, say), read on the phone. Granted in Android settings (Usage access). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Lets the app find the phone's speech recognition service (Android 11+ package visibility), and list the apps
+         that can be opened from the home screen, to pick the scrolling ones. -->
     <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
@@ -57,6 +67,26 @@
             android:name=".voice.WickListener"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Shown over a picked app: today's numbers and the choices, or the block when no time is left. -->
+        <activity
+            android:name=".build.GateActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity="com.homeworkoutcoach.app.gate"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
+        <service
+            android:name=".build.ScrollGuard"
+            android:exported="false"
+            android:label="@string/scroll_guard_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/scroll_guard" />
+        </service>
 
         <receiver android:name=".focus.FocusAlarmReceiver" android:exported="false" />
         <receiver android:name=".reminders.HabitReminderReceiver" android:exported="false" />

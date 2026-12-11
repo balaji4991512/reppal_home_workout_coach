@@ -333,6 +333,12 @@ object Factories {
     val App = viewModelFactory {
         initializer { app(this).let { AppViewModel(it.settings, it.actions, it.auth) } }
     }
+    val Build = viewModelFactory {
+        initializer {
+            val application = this[APPLICATION_KEY] as HomeWorkoutCoachApp
+            com.homeworkoutcoach.app.ui.build.BuildViewModel(application, application.container)
+        }
+    }
     val Week = viewModelFactory {
         initializer {
             app(this).let { WeekViewModel(it.settings, it.training, WeekPresenter(it.library, it.planner), it.actions) }

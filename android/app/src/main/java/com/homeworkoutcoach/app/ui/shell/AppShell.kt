@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -149,6 +150,8 @@ fun AppShell(
     onVoice: (Boolean) -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
+    openRequest: String? = null,
+    onOpenHandled: () -> Unit = {},
 ) {
     val nav = rememberNavController()
     val entry by nav.currentBackStackEntryAsState()
@@ -172,6 +175,16 @@ fun AppShell(
     }
 
     fun go(d: Dest) = guarded { open(d.route) }
+
+    // The gate over a scrolling app sends you here to build instead.
+    LaunchedEffect(openRequest, settings.started) {
+        when (openRequest) {
+            "focus" -> go(Dest.Focus)
+            "workout" -> if (settings.started) go(Dest.Workout) else go(Dest.Setup)
+            else -> return@LaunchedEffect
+        }
+        onOpenHandled()
+    }
 
     fun goTab(tab: Tab) = guarded {
         nav.navigate(tab.root) {
@@ -351,6 +364,7 @@ private fun AppNavHost(
                 onOpenTask = { nav.navigate("task/$it") },
                 onPlanner = { go(Dest.Planner) },
                 onJournal = { go(Dest.Journal) },
+                onFocus = { go(Dest.Focus) },
             )
         }
         composable(

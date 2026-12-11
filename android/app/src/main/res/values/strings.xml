@@ -4,4 +4,6 @@
     <string name="store_title">Wick: Habits, Workouts &amp; Journal</string>
     <!-- Shown in the privacy policy. Set before publishing; the Contact section is hidden while empty. -->
     <string name="privacy_contact" translatable="false"></string>
+    <string name="scroll_guard_name">Wick scroll guard</string>
+    <string name="scroll_guard_description">Notices when an app you picked as scrolling (such as Instagram) opens, so Wick can show your time left and block it when your earned time runs out. It only sees which app is in front, never what is on the screen, and nothing leaves the phone.</string>
 </resources>

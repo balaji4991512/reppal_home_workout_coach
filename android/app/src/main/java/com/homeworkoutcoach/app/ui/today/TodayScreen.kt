@@ -68,6 +68,7 @@ fun TodayScreen(
     onOpenTask: (String) -> Unit,
     onPlanner: () -> Unit,
     onJournal: () -> Unit,
+    onFocus: () -> Unit = {},
     vm: TodayViewModel = viewModel(factory = Factories.Today),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -79,6 +80,7 @@ fun TodayScreen(
     Page {
         Small(s.date)
         H1(s.greeting, Modifier.padding(top = 4.dp))
+        com.homeworkoutcoach.app.ui.build.BuildSection(onFocus = onFocus, onWorkout = onStartWorkout)
         if (s.total > 0) ProgressCard(s.done, s.total) else Muted(s.summary, Modifier.padding(top = 4.dp))
 
         Section("Workout", null, {})
