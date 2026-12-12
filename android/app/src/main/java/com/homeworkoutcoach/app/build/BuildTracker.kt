@@ -104,9 +104,9 @@ class BuildTracker(
         if (item.kind == BuildItem.Kind.ADDED) c.build.delete(item.id.toLong())
     }
 
-    suspend fun onOpen(millisSinceLeft: Long?, passed: Boolean): Pair<GateAction, BuildSummary> {
+    suspend fun onOpen(passed: Boolean): Pair<GateAction, BuildSummary> {
         val sum = summary()
-        return Earn.onOpen(sum.balanceMillis, millisSinceLeft, passed) to sum
+        return Earn.onOpen(sum.balanceMillis, passed) to sum
     }
 }
 

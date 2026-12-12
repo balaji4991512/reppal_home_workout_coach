@@ -54,8 +54,8 @@ which app opens. Both are granted in Android settings, and nothing leaves the ph
   its minutes to change 5 at a time; time added by hand can also be removed.
 - **Catching and blocking** use the accessibility service only. Android lets an app with a running accessibility service
   show its own screen over another app, so "Display over other apps" is not needed.
-- **The prompt** shows each time a picked app opens, unless it was left less than a minute ago. "Open anyway" lets it
-  through until it is left.
+- **The prompt** shows every time a picked app opens, with its 10-second wait, even if it was left a moment ago.
+  "Open" lets it through only until it is left.
 - **Home** becomes the streaks: the main streak, today's Build against Scroll, the earned balance, the three area
   streaks, and the way to start building (focus, workout, add time). The other tools stay, reached from there.
 - Publishing (name, store rules, signing) waits until the app works.

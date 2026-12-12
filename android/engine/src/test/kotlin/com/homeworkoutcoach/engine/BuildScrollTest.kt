@@ -161,12 +161,12 @@ class BuildScrollTest {
     }
 
     @Test
-    fun openingAPickedApp() {
-        assertEquals(GateAction.BLOCK, Earn.onOpen(0, null))
-        assertEquals(GateAction.BLOCK, Earn.onOpen(0, 1_000, passed = true))
-        assertEquals(GateAction.PROMPT, Earn.onOpen(60_000, null))
-        assertEquals(GateAction.PROMPT, Earn.onOpen(60_000, 5 * 60_000L))
-        assertEquals(GateAction.ALLOW, Earn.onOpen(60_000, 30_000))
-        assertEquals(GateAction.ALLOW, Earn.onOpen(60_000, null, passed = true))
+    fun everyOpenOfAPickedAppAsksFirst() {
+        assertEquals(GateAction.BLOCK, Earn.onOpen(0))
+        assertEquals(GateAction.BLOCK, Earn.onOpen(0, passed = true))
+        // Reopened a moment after leaving it: still the prompt, with its wait.
+        assertEquals(GateAction.PROMPT, Earn.onOpen(60_000))
+        // Only while it stays open after "Open".
+        assertEquals(GateAction.ALLOW, Earn.onOpen(60_000, passed = true))
     }
 }

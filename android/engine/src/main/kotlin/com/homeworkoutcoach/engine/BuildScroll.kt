@@ -117,7 +117,6 @@ enum class GateAction {
 /** Earned scroll time, and what happens when a picked app opens. */
 object Earn {
     private const val MINUTE = 60_000L
-    const val RETURN_GRACE_MS = 60_000L
 
     /**
      * Seconds before "Open" works on the prompt. A short forced pause before a chosen app opens cut how often people
@@ -146,13 +145,12 @@ object Earn {
     fun canUseEmergency(used: Int, rules: EarnRules = EarnRules()): Boolean = used < rules.emergenciesPerDay
 
     /**
-     * A picked app opening: blocked with no time left; let through when it was left under a minute ago (or "Open anyway"
-     * was chosen and it was not left since, which [passed] says); otherwise the prompt first.
+     * A picked app opening: blocked with no time left; otherwise the prompt, with its wait, every time it opens. Only
+     * while it stays open after "Open" ([passed]) is it let through; leaving it and coming back asks again.
      */
-    fun onOpen(balanceMillis: Long, millisSinceLeft: Long?, passed: Boolean = false): GateAction = when {
+    fun onOpen(balanceMillis: Long, passed: Boolean = false): GateAction = when {
         balanceMillis <= 0 -> GateAction.BLOCK
         passed -> GateAction.ALLOW
-        millisSinceLeft != null && millisSinceLeft < RETURN_GRACE_MS -> GateAction.ALLOW
         else -> GateAction.PROMPT
     }
 }

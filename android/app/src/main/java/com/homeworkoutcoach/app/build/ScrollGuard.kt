@@ -29,7 +29,6 @@ class ScrollGuard : AccessibilityService() {
 
     /** The picked app in front, if one is. */
     private var current: String? = null
-    private val lastLeft = mutableMapOf<String, Long>()
     private val passed = mutableSetOf<String>()
     private var watch: Job? = null
     private var apps: Set<String> = emptySet()
@@ -53,13 +52,12 @@ class ScrollGuard : AccessibilityService() {
             gate?.let { (g, block) -> if (g == pkg) GateActivity.show(this, g, block) }
             return
         }
-        current?.let { left(it, System.currentTimeMillis()) }
+        current?.let { left(it) }
         gate = null
         current = pkg.takeIf { it in apps }
         val open = current ?: return
         scope.launch {
-            val since = lastLeft[open]?.let { System.currentTimeMillis() - it }
-            val (action, _) = tracker.onOpen(since, open in passed)
+            val (action, _) = tracker.onOpen(open in passed)
             debug("open $open -> $action")
             if (current != open) return@launch
             when (action) {
@@ -70,8 +68,7 @@ class ScrollGuard : AccessibilityService() {
         }
     }
 
-    private fun left(pkg: String, at: Long) {
-        lastLeft[pkg] = at
+    private fun left(pkg: String) {
         passed.remove(pkg)
         watch?.cancel()
     }
