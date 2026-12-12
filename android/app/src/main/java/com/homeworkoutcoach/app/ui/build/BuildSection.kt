@@ -1,0 +1,274 @@
+package com.homeworkoutcoach.app.ui.build
+
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.homeworkoutcoach.app.build.BuildSummary
+import com.homeworkoutcoach.app.build.GateActivity
+import com.homeworkoutcoach.app.build.ScrollGuard
+import com.homeworkoutcoach.app.ui.Factories
+import com.homeworkoutcoach.app.ui.components.AccentButton
+import com.homeworkoutcoach.app.ui.components.Chip
+import com.homeworkoutcoach.app.ui.components.H2
+import com.homeworkoutcoach.app.ui.components.PrimaryButton
+import com.homeworkoutcoach.app.ui.components.Small
+import com.homeworkoutcoach.app.ui.theme.AppIcons
+import com.homeworkoutcoach.app.ui.theme.AppTheme
+import com.homeworkoutcoach.engine.AreaRule
+import com.homeworkoutcoach.engine.BuildScroll
+import kotlinx.coroutines.delay
+
+/**
+ * The top of Today: the main streak (days building more than scrolling), today's build against scroll, the scroll time
+ * left, each area's streak, and ways to build. Until it is set up, the three setup steps instead of the numbers.
+ */
+@Composable
+fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel = viewModel(factory = Factories.Build)) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    // Permissions are granted in Android settings, so look again on coming back; and keep the clock moving.
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose {}
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(30_000)
+            vm.refresh()
+        }
+    }
+    val u = ui ?: return
+    var picking by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+
+    StreakCard(u.summary)
+    if (!u.setUp) SetupCard(u, onPick = { picking = true })
+    AreaRow(u.summary)
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AccentButton("Focus", onFocus, Modifier.weight(1f), icon = AppIcons.Timer)
+        AccentButton("Workout", onWorkout, Modifier.weight(1f), icon = AppIcons.Dumbbell)
+    }
+    PrimaryButton("+ Add time built away from Wick", { adding = true }, alt = true)
+    if (u.setUp) {
+        Text(
+            "Scroll apps: ${u.apps.size} · Change",
+            color = AppTheme.colors.mut, style = AppTheme.type.small,
+            modifier = Modifier.padding(top = 10.dp).clickable(role = Role.Button) { picking = true },
+        )
+    }
+
+    if (picking) AppPicker(vm, u.apps, onDone = { picking = false })
+    if (adding) AddTimeSheet(onSave = { area, minutes, ago -> vm.addTime(area, minutes, ago); adding = false }, onDismiss = { adding = false })
+}
+
+@Composable
+private fun StreakCard(s: BuildSummary) {
+    val c = AppTheme.colors
+    Column(
+        Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.accentSoft).padding(20.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("🔥", fontSize = 40.sp)
+            Column(Modifier.padding(start = 12.dp)) {
+                Text("${s.main.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 44.sp, lineHeight = 46.sp))
+                Small(if (s.main.days == 1) "day building more than scrolling" else "days building more than scrolling")
+            }
+        }
+        Text(
+            when {
+                s.won -> "Today is won. Keep going or put the phone down."
+                s.builtMinutes == 0 -> "Build something today to keep it going."
+                else -> "Build ${s.scrollMinutes - s.builtMinutes + 1} more minutes to win today."
+            },
+            color = c.fg, style = AppTheme.type.body, modifier = Modifier.padding(top = 12.dp),
+        )
+        // Build against scroll, side by side.
+        val most = maxOf(s.builtMinutes, s.scrollMinutes, 1).toFloat()
+        Bar("Built", s.builtMinutes, s.builtMinutes / most, c.accent)
+        Bar("Scrolled", s.scrollMinutes, s.scrollMinutes / most, c.coral)
+        Text(
+            "${GateActivity.clock(s.balanceMillis)} of scrolling left · 25 min building earns 5",
+            color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun Bar(label: String, minutes: Int, fraction: Float, color: androidx.compose.ui.graphics.Color) {
+    val c = AppTheme.colors
+    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.28f))
+        Box(Modifier.weight(0.52f).height(10.dp).clip(RoundedCornerShape(99.dp)).background(c.bg)) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(10.dp).clip(RoundedCornerShape(99.dp)).background(color))
+        }
+        Text(GateActivity.minutes(minutes), color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.2f).padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun AreaRow(s: BuildSummary) {
+    val c = AppTheme.colors
+    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        s.areas.forEach { (area, streak) ->
+            val built = s.builtByArea[area.id] ?: 0
+            val need = when (val r = area.rule) {
+                is AreaRule.Minutes ->
+                    if (java.time.LocalDate.now().dayOfWeek !in r.days) "Off today"
+                    else "${GateActivity.minutes(built)} of ${GateActivity.minutes(r.minutes)}"
+                AreaRule.Workout -> if (streak.todayDone) "Done" else "Workout due"
+            }
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(c.soft).padding(12.dp),
+            ) {
+                Text(area.name, color = c.fg, style = AppTheme.type.bodyStrong)
+                Text("🔥 ${streak.days}", color = if (streak.todayDone) c.fg else c.mut, style = AppTheme.type.h2.copy(fontSize = 20.sp))
+                Small(need)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SetupCard(u: BuildUi, onPick: () -> Unit) {
+    val c = AppTheme.colors
+    val context = LocalContext.current
+    Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.soft).padding(18.dp)) {
+        Text("Set up the scroll guard", color = c.fg, style = AppTheme.type.bodyStrong)
+        Small("Three steps. Everything stays on this phone.")
+        Step(1, "Pick your scroll apps", if (u.apps.isEmpty()) "Instagram, YouTube…" else "${u.apps.size} picked", u.apps.isNotEmpty(), onPick)
+        Step(2, "Allow Usage access", "To measure time in those apps", u.usageAccess) {
+            val withPkg = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+            runCatching { context.startActivity(withPkg) }.onFailure { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
+        }
+        Step(3, "Turn on Wick scroll guard", "In Accessibility, under Downloaded apps", u.guardOn) { ScrollGuard.openSettings(context) }
+    }
+}
+
+@Composable
+private fun Step(n: Int, title: String, hint: String, done: Boolean, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(32.dp).clip(CircleShape).background(if (done) c.accent else c.bg), contentAlignment = Alignment.Center) {
+            Text(if (done) "✓" else "$n", color = if (done) c.onAccent else c.fg, style = AppTheme.type.bodyStrong)
+        }
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text(title, color = c.fg, style = AppTheme.type.body)
+            Small(hint)
+        }
+    }
+}
+
+/**
+ * Picking the scroll apps: a full page that stays still (a sheet moved under the list as it scrolled), with a search
+ * box. Each tick is saved at once.
+ */
+@Composable
+private fun AppPicker(vm: BuildViewModel, picked: List<String>, onDone: () -> Unit) {
+    val c = AppTheme.colors
+    val apps = remember { vm.pickable() }
+    var chosen by remember { mutableStateOf(picked.toSet()) }
+    var query by remember { mutableStateOf("") }
+    val shown = apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDone,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Column(Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            H2("Your scroll apps", top = 8.dp)
+            Small("Time in these is scrolling. Wick shows up when they open, and blocks them when your earned time runs out.")
+            com.homeworkoutcoach.app.ui.components.Field(query, { query = it }, "Search apps", Modifier.padding(top = 12.dp))
+            LazyColumn(Modifier.weight(1f).padding(top = 8.dp)) {
+                items(shown, key = { it.pkg }) { a ->
+                    val on = a.pkg in chosen
+                    Row(
+                        Modifier.fillMaxWidth().clickable(role = Role.Checkbox) {
+                            chosen = if (on) chosen - a.pkg else chosen + a.pkg
+                            vm.setApps(chosen.toList())
+                        }.heightIn(min = 56.dp).padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(a.label, color = c.fg, style = AppTheme.type.body)
+                            if (a.suggested) Small("Often scrolled")
+                        }
+                        Box(
+                            Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                                .background(if (on) c.accent else c.bg)
+                                .border(androidx.compose.foundation.BorderStroke(2.dp, if (on) c.accent else c.mut), RoundedCornerShape(8.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) { if (on) Text("✓", color = c.onAccent, style = AppTheme.type.bodyStrong) }
+                    }
+                }
+            }
+            PrimaryButton("Done (${chosen.size} picked)", onDone)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddTimeSheet(onSave: (String, Int, Int) -> Unit, onDismiss: () -> Unit) {
+    val c = AppTheme.colors
+    var area by remember { mutableStateOf(BuildScroll.starterAreas[1].id) }
+    var minutes by remember { mutableIntStateOf(30) }
+    var ago by remember { mutableIntStateOf(0) }
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = c.bg) {
+        Column(Modifier.padding(horizontal = 20.dp)) {
+            H2("Add time you built", top = 0.dp)
+            Small("For time away from Wick's timer, like a class or a run.")
+            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BuildScroll.starterAreas.forEach { a -> Chip(a.name, area == a.id, { area = a.id }, Modifier.weight(1f), small = true) }
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(15, 30, 45, 60, 90, 120).forEach { m -> Chip(GateActivity.minutes(m), minutes == m, { minutes = m }, Modifier.weight(1f), small = true) }
+            }
+            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("Today", ago == 0, { ago = 0 }, Modifier.weight(1f), small = true)
+                Chip("Yesterday", ago == 1, { ago = 1 }, Modifier.weight(1f), small = true)
+            }
+            PrimaryButton("Add ${GateActivity.minutes(minutes)}", { onSave(area, minutes, ago) })
+            Box(Modifier.height(24.dp))
+        }
+    }
+}
