@@ -62,8 +62,8 @@ class AppContainer(private val context: Context) {
     val concerns: ConcernMapper by lazy { KeywordConcernMapper(library) }
     val actions: PlanActions by lazy { PlanActions(settings, training, concerns, body, habits, tasks, routines, journal, goals, focus, reflections, build = build) }
     val auth: AuthRepository by lazy { FirebaseAuthRepository(context) }
-    val exporter: DataExporter by lazy { DataExporter(library, settings, training, body, auth, habits = habits, tasks = tasks, routines = routines, journal = journal, goals = goals, focus = focus, reflections = reflections) }
-    val importer: DataImporter by lazy { DataImporter(settings, training, body, habits, tasks, routines, journal, goals, focus, reflections) }
+    val exporter: DataExporter by lazy { DataExporter(library, settings, training, body, auth, habits = habits, tasks = tasks, routines = routines, journal = journal, goals = goals, focus = focus, reflections = reflections, build = build) }
+    val importer: DataImporter by lazy { DataImporter(settings, training, body, habits, tasks, routines, journal, goals, focus, reflections, build) }
 }
 
 class HomeWorkoutCoachApp : Application() {

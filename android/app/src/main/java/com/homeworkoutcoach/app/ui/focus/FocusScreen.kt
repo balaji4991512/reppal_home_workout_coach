@@ -111,6 +111,14 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
     var customText by rememberSaveable { mutableStateOf("") }
     var task by rememberSaveable { mutableStateOf<String?>(null) }
     var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    // A session counts as building only under an area's name, so it starts on the area used last (Study at first).
+    var tagChosen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!tagChosen) {
+            tag = s.tags.firstOrNull { FocusAreas.counts(it) } ?: "Study"
+            tagChosen = true
+        }
+    }
     // The finished session whose name is being changed.
     var editing by remember { mutableStateOf<SessionRowUi?>(null) }
     var problem by rememberSaveable { mutableStateOf<String?>(null) }
@@ -330,6 +338,12 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                 Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChoiceRow("Focusing on", tag) { picking = Picking.TAG }
                     if (s.taskChoices.isNotEmpty()) ChoiceRow("Planner task", task) { picking = Picking.TASK }
+                }
+                if (!FocusAreas.counts(tag)) {
+                    Text(
+                        "This won't count as building. Choose Study, Work or Fit to earn scroll time.",
+                        Modifier.padding(top = 8.dp), color = c.mut, style = AppTheme.type.small,
+                    )
                 }
                 problem?.let { Text(it, Modifier.padding(top = 10.dp), color = c.bad, style = AppTheme.type.small) }
                 AccentButton("Start", ::startTimer, Modifier.padding(top = 16.dp))
@@ -552,4 +566,10 @@ private fun StatCard(label: String, value: String, note: String?, tint: Color, m
         Text(value, Modifier.padding(top = 4.dp), color = c.fg, style = AppTheme.type.tabular(AppTheme.type.h2.copy(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)))
         Small(note ?: " ", color = c.mut)
     }
+}
+
+/** Which focus tags count as building: those naming an area (Study, Work, Fit). */
+internal object FocusAreas {
+    fun counts(tag: String?): Boolean =
+        tag != null && com.homeworkoutcoach.engine.BuildScroll.starterAreas.any { it.name.equals(tag.trim(), ignoreCase = true) }
 }

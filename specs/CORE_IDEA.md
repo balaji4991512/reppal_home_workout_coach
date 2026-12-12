@@ -48,6 +48,8 @@ which app opens. Both are granted in Android settings, and nothing leaves the ph
   ("+ Add time": area, minutes, today or yesterday).
 - **Scroll time:** today's time on screen in the picked apps, from Android's usage stats. It counts from when the
   scroll apps were first picked, so scrolling before Wick was set up is not held against that day.
+- **Focus counts by its tag:** the Focus screen starts on the area used last (Study at first), and says when a chosen
+  tag won't count as building. Time added by hand and each day's scroll minutes are in Export and restore (format 15).
 - **Correcting:** tapping Built opens "Today's building": each focus session, workout and time added by hand, with
   its minutes to change 5 at a time; time added by hand can also be removed.
 - **Catching and blocking** use the accessibility service only. Android lets an app with a running accessibility service

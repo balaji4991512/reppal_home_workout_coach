@@ -37,8 +37,8 @@ import java.time.format.DateTimeFormatter
  * Field names are the file format: add fields freely, rename only with a new [FORMAT].
  */
 object DataExport {
-    /** 1: workouts and weigh-ins. 2: habits. 3: planner tasks. 4: routines. 5: journal. 6: goals. 7: focus sessions. 8: weekly reflections. 13: focus tags and the habit link. 14: the weight planned for each set (older files still restore). */
-    const val FORMAT = 14
+    /** 1: workouts and weigh-ins. 2: habits. 3: planner tasks. 4: routines. 5: journal. 6: goals. 7: focus sessions. 8: weekly reflections. 13: focus tags and the habit link. 14: the weight planned for each set (older files still restore). 15: building time added by hand and each day's scroll minutes. */
+    const val FORMAT = 15
 
     @Serializable
     data class File(
@@ -65,7 +65,18 @@ object DataExport {
         val focus: List<FocusDto>? = null,
         /** Null in files from before weekly reflections existed; restoring such a file leaves the phone's alone. */
         val reflections: List<ReflectionDto>? = null,
+        /** Building time added by hand (format 15 on). Null in older files: the phone's is left alone. */
+        val building: List<BuildEntryDto>? = null,
+        /** Minutes in the scroll apps per day (format 15 on). Null in older files: the phone's are left alone. */
+        val scrollDays: List<ScrollDayDto>? = null,
     )
+
+    /** Building time added by hand: [minutes] for [area] ("study") on [date] (2026-12-12), added at [added]. */
+    @Serializable
+    data class BuildEntryDto(val date: String, val area: String, val minutes: Int, val added: String)
+
+    @Serializable
+    data class ScrollDayDto(val date: String, val minutes: Int)
 
     @Serializable
     data class StateDto(val name: String, val weightKg: Double, val targetReps: Int, val sets: Int)
@@ -217,6 +228,8 @@ object DataExport {
         goals: List<Goal> = emptyList(),
         focus: List<FocusSession> = emptyList(),
         reflections: List<WeeklyReflection> = emptyList(),
+        building: List<BuildEntry> = emptyList(),
+        scrollDays: Map<Long, Int> = emptyMap(),
     ): String {
         val planner = Planner(lib)
         fun iso(ms: Long) = DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(Instant.ofEpochMilli(ms).atZone(zone))
@@ -287,6 +300,10 @@ object DataExport {
             goals = goals.sortedWith(compareBy({ it.endDate }, { it.startDate }, { it.id })).map {
                 GoalDto(it.id, it.title, it.kind.name.lowercase(), it.target, it.startDate.toString(), it.endDate.toString(), it.habitId, it.startWeightKg)
             },
+            building = building.sortedWith(compareBy({ it.epochDay }, { it.addedMillis })).map {
+                BuildEntryDto(LocalDate.ofEpochDay(it.epochDay).toString(), it.areaId, it.minutes, iso(it.addedMillis))
+            },
+            scrollDays = scrollDays.toSortedMap().map { (day, m) -> ScrollDayDto(LocalDate.ofEpochDay(day).toString(), m) },
         )
         return json.encodeToString(File.serializer(), file)
     }
@@ -317,6 +334,9 @@ data class Restore(
     val focus: List<FocusSession>?,
     /** Null when the file predates weekly reflections: the phone's stay as they are. */
     val reflections: List<WeeklyReflection>?,
+    /** Null when the file predates building time (format 15): the phone's stays as it is. */
+    val building: List<BuildEntry>? = null,
+    val scrollDays: Map<Long, Int>? = null,
     val exportedAt: Long,
 )
 
@@ -389,6 +409,14 @@ object DataImport {
                             startWeightKg = g.startWeightKg,
                         )
                     },
+                    building = file.building?.map { b ->
+                        require(b.minutes in 1..600 && b.area.isNotBlank())
+                        BuildEntry(0, LocalDate.parse(b.date).toEpochDay(), b.area, b.minutes, millis(b.added))
+                    },
+                    scrollDays = file.scrollDays?.associate { d ->
+                        require(d.minutes in 0..1440)
+                        LocalDate.parse(d.date).toEpochDay() to d.minutes
+                    },
                     exportedAt = millis(file.exportedAt),
                 ),
             )
@@ -460,6 +488,7 @@ class DataImporter(
     private val goals: GoalRepository? = null,
     private val focus: FocusRepository? = null,
     private val reflections: ReflectionRepository? = null,
+    private val build: BuildRepository? = null,
 ) {
     suspend fun restore(r: Restore) {
         training.wipe()
@@ -511,6 +540,12 @@ class DataImporter(
             reflections.wipe()
             r.reflections.forEach { reflections.save(it) }
         }
+        // And for a file from before building time was kept.
+        if (r.building != null && build != null) {
+            build.wipe()
+            r.building.forEach { build.add(it) }
+            r.scrollDays.orEmpty().forEach { (day, m) -> build.saveScrollDay(day, m) }
+        }
         // Keep how the user is signed in on this phone; everything else comes from the file.
         settings.update { now -> r.settings.copy(guest = now.guest, activeFocus = now.activeFocus) }
     }
@@ -531,6 +566,7 @@ class DataExporter(
     private val goals: GoalRepository? = null,
     private val focus: FocusRepository? = null,
     private val reflections: ReflectionRepository? = null,
+    private val build: BuildRepository? = null,
 ) {
     data class Result(
         val json: String,
@@ -564,6 +600,8 @@ class DataExporter(
         val text = DataExport.build(
             lib, appName, settings.settings.first(), training.exerciseStates().first(), training.swaps().first(),
             workouts, weights, auth.account.value, nowMillis, zone, habitData, taskList, routineData, journalList, goalList, focusList, reflectionList,
+            building = build?.entries()?.first().orEmpty(),
+            scrollDays = build?.scrollDays()?.first().orEmpty(),
         )
         return Result(
             text, workouts.size, weights.size, habitData.size, taskList.size, routineData.size, journalList.size, goalList.size,
