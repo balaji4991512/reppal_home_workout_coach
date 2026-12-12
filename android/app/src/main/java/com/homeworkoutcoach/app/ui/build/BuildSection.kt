@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -88,10 +92,10 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     if (u.setUp && u.guardStuck) GuardStuck()
     AreaRow(u.summary)
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AccentButton("Focus", onFocus, Modifier.weight(1f), icon = AppIcons.Timer)
-        AccentButton("Workout", onWorkout, Modifier.weight(1f), icon = AppIcons.Dumbbell)
+        QuickButton("Focus", AppIcons.Timer, true, Modifier.weight(1f), onFocus)
+        QuickButton("Workout", AppIcons.Dumbbell, false, Modifier.weight(1f), onWorkout)
+        QuickButton("Add time", AppIcons.Plus, false, Modifier.weight(1f)) { adding = true }
     }
-    PrimaryButton("+ Add time built away from Wick", { adding = true }, alt = true)
     if (u.setUp) {
         Text(
             "Scroll apps: ${u.apps.size} · Change",
@@ -109,81 +113,82 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
 @Composable
 private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
     val c = AppTheme.colors
-    Column(
-        Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.accentSoft).padding(20.dp),
+    // The streak.
+    Row(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.accentSoft).padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Flame(52.dp)
-            Column(Modifier.padding(start = 12.dp)) {
-                Text("${s.main.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 44.sp, lineHeight = 46.sp))
-                Small(if (s.main.days == 1) "day building more than scrolling" else "days building more than scrolling")
-                if (s.main.spareUsedThisWeek) Small("Spare day used this week. One more miss ends it.")
-            }
-        }
-        Text(
-            when {
-                s.won -> "Today is won. Keep going or put the phone down."
-                s.builtMinutes == 0 -> "Build something today to keep it going."
-                else -> "Build ${s.scrollMinutes - s.builtMinutes + 1} more minutes to win today."
-            },
-            color = c.fg, style = AppTheme.type.body, modifier = Modifier.padding(top = 12.dp),
-        )
-        // The day's score: what was built (the number that matters, tap to correct it) against what was scrolled.
-        val allowed = (s.allowanceMillis / 60_000L).toInt()
-        Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(c.accent)
-                    .clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt).padding(14.dp),
-            ) {
-                Text("Built today", color = c.onAccent, style = AppTheme.type.small)
-                Text(
-                    GateActivity.minutes(s.builtMinutes), color = c.onAccent,
-                    style = AppTheme.type.h1.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                )
-                Text("See or change ›", color = c.onAccent, style = AppTheme.type.small)
-            }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(c.bg).padding(14.dp)) {
-                Text("Scrolled", color = c.mut, style = AppTheme.type.small)
-                Text(
-                    GateActivity.minutes(s.scrollMinutes), color = c.fg,
-                    style = AppTheme.type.h1.copy(fontSize = 40.sp, lineHeight = 44.sp),
-                )
-                Text("of ${GateActivity.minutes(allowed)} allowed", color = c.mut, style = AppTheme.type.small)
-            }
-        }
-        // Scroll time used out of today's allowance.
-        Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp)).background(c.bg)) {
-            Box(
-                Modifier.fillMaxWidth((s.scrollMinutes / maxOf(allowed, 1).toFloat()).coerceIn(0.02f, 1f)).height(10.dp)
-                    .clip(RoundedCornerShape(99.dp)).background(c.scroll),
+        Flame(46.dp)
+        Column(Modifier.padding(start = 14.dp).weight(1f)) {
+            Text(if (s.main.days == 1) "1 day" else "${s.main.days} days", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 26.sp, lineHeight = 30.sp))
+            Small(
+                when {
+                    s.main.spareUsedThisWeek -> "building more than scrolling · spare day used"
+                    else -> "building more than scrolling"
+                },
             )
         }
-        Text(
-            "${GateActivity.clock(s.balanceMillis)} left · 25 min building earns 5 more",
-            color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 10.dp),
-        )
+    }
+    // The day's score: built (the number that matters, tap to correct it) against scrolled, then the scroll time left.
+    val allowed = (s.allowanceMillis / 60_000L).toInt()
+    Column(
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(22.dp)).padding(16.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt)) {
+                Small("Built today")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Flame(26.dp)
+                    Text(GateActivity.minutes(s.builtMinutes), color = c.accent, style = AppTheme.type.h1.copy(fontSize = 28.sp, lineHeight = 32.sp))
+                }
+            }
+            Box(Modifier.width(1.dp).height(44.dp).background(c.bd))
+            Column(Modifier.weight(1f).padding(start = 16.dp)) {
+                Small("Scrolled")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(AppIcons.Phone, null, Modifier.size(22.dp), tint = c.scroll)
+                    Text(
+                        "${GateActivity.minutes(s.scrollMinutes)} / ${GateActivity.minutes(allowed)}", color = c.fg,
+                        style = AppTheme.type.h1.copy(fontSize = 22.sp, lineHeight = 28.sp),
+                    )
+                }
+            }
+        }
+        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp)).background(c.accentSoft)) {
+            Box(
+                Modifier.fillMaxWidth((s.scrollMinutes / maxOf(allowed, 1).toFloat()).coerceIn(0.02f, 1f)).height(8.dp)
+                    .clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(c.coral, c.accent))),
+            )
+        }
+        Row(Modifier.padding(top = 8.dp)) {
+            Text("${GateActivity.clock(s.balanceMillis)} left", color = c.fg, style = AppTheme.type.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Text(" · 25 min building earns 5 more", color = c.mut, style = AppTheme.type.small)
+        }
     }
 }
 
 @Composable
 private fun AreaRow(s: BuildSummary) {
     val c = AppTheme.colors
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.padding(top = 10.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         s.areas.forEach { (area, streak) ->
-            val built = s.builtByArea[area.id] ?: 0
-            val need = when (val r = area.rule) {
-                is AreaRule.Minutes ->
-                    if (java.time.LocalDate.now().dayOfWeek !in r.days) "Off today"
-                    else "${GateActivity.minutes(built)} of ${GateActivity.minutes(r.minutes)}"
-                AreaRule.Workout -> if (streak.todayDone) "Done" else "Workout due"
-            }
+            val off = (area.rule as? AreaRule.Minutes)?.let { java.time.LocalDate.now().dayOfWeek !in it.days } == true
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(c.soft).padding(12.dp),
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.soft)
+                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp)).padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(area.name, color = c.fg, style = AppTheme.type.bodyStrong)
-                Text("🔥 ${streak.days}", color = if (streak.todayDone) c.fg else c.mut, style = AppTheme.type.h2.copy(fontSize = 20.sp))
-                Small(need)
-                if (streak.spareUsedThisWeek) Small("Spare used")
+                Text(area.name, color = c.mut, style = AppTheme.type.small)
+                if (off) {
+                    Text("Off today", color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 6.dp))
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("${streak.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 22.sp, lineHeight = 26.sp))
+                        Flame(18.dp)
+                    }
+                    if (streak.spareUsedThisWeek) Text("Spare used", color = c.mut, style = AppTheme.type.small.copy(fontSize = 11.sp, lineHeight = 14.sp))
+                }
             }
         }
     }
@@ -383,14 +388,31 @@ private fun ReadableBars() {
 
 /** Today's plan, written on the morning screen; tap to write or change it. */
 @Composable
+private fun QuickButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(99.dp)).background(if (main) c.accent else c.accentSoft)
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, Modifier.size(18.dp), tint = if (main) c.onAccent else c.accent)
+        Text(text, color = if (main) c.onAccent else c.accent, style = AppTheme.type.label, modifier = Modifier.padding(start = 6.dp))
+    }
+}
+
+@Composable
 private fun PlanLine(plan: String?, onEdit: () -> Unit) {
     val c = AppTheme.colors
     Row(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.soft)
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.soft)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp))
             .clickable(role = Role.Button, onClickLabel = "Change today's plan", onClick = onEdit).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("📝", fontSize = 18.sp)
+        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Calendar, null, Modifier.size(20.dp), tint = c.accent)
+        }
         Column(Modifier.padding(start = 10.dp).weight(1f)) {
             Small("Today's plan")
             Text(plan ?: "Write what, when and where", color = if (plan == null) c.mut else c.fg, style = AppTheme.type.body)

@@ -28,6 +28,7 @@ import com.homeworkoutcoach.app.ui.Factories
 import com.homeworkoutcoach.app.ui.components.ProgressRing
 import com.homeworkoutcoach.app.ui.components.fadeLiftIn
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,28 +127,12 @@ fun HubScreen(
             }
         }
         val pages = tab.pages.filter { started || !it.needsPlan }
-        // Two tiles to a row; an odd one out goes first and takes the whole width.
-        val rows = if (pages.size % 2 == 1) listOf(listOf(pages.first())) + pages.drop(1).chunked(2) else pages.chunked(2)
-        var n = 0
-        rows.forEach { row ->
-            Row(Modifier.padding(top = 12.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { page ->
-                    val i = n++
-                    key(page.route) {
-                        PageTile(page, ui?.lines?.get(page.route), ui?.fractions?.get(page.route), tileTint(i), i, Modifier.weight(1f), onOpen)
-                    }
-                }
-            }
+        // One row per page, as a list: icon, name, what is happening there, and a chevron.
+        pages.forEachIndexed { i, page ->
+            key(page.route) { PageRow(page, ui?.lines?.get(page.route), i, onOpen) }
         }
         footer()
     }
-}
-
-/** The soft colours the tiles take in turn: lavender, mint, peach, rose. */
-@Composable
-private fun tileTint(i: Int): Color {
-    val c = AppTheme.colors
-    return listOf(c.accentSoft, c.tintMint, c.tintPeach, c.tintRose)[i % 4]
 }
 
 /** The hub's big number in a ring, on a lavender-to-peach wash with soft shapes, and a short line under the label. */
@@ -190,40 +175,23 @@ private fun HeroCard(hero: HubHeroUi, modifier: Modifier = Modifier) {
  * for), and a little bar when there is something to fill. The whole tile opens the page.
  */
 @Composable
-private fun PageTile(
-    page: HubPage,
-    line: String?,
-    fraction: Float?,
-    tint: Color,
-    index: Int,
-    modifier: Modifier,
-    onOpen: (String) -> Unit,
-) {
+private fun PageRow(page: HubPage, line: String?, index: Int, onOpen: (String) -> Unit) {
     val c = AppTheme.colors
-    val bar by animateFloatAsState(fraction ?: 0f, tween(700), label = "tileBar")
-    Column(
-        modifier.fadeLiftIn(index * 70).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(tint)
-            .clickable(role = Role.Button) { onOpen(page.route) }.padding(16.dp),
+    Row(
+        Modifier.fadeLiftIn(index * 50).padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.soft)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(20.dp))
+            .clickable(role = Role.Button) { onOpen(page.route) }.padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(50.dp).clip(CircleShape).background(c.bg.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
-                Icon(page.icon, null, Modifier.size(26.dp), tint = c.fg)
-            }
-            Spacer(Modifier.weight(1f))
-            Icon(AppIcons.Forward, null, Modifier.size(18.dp), tint = c.fg.copy(alpha = 0.45f))
+        Box(Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(page.icon, null, Modifier.size(22.dp), tint = c.accent)
         }
-        Spacer(Modifier.height(14.dp))
-        Text(page.label, color = c.fg, style = AppTheme.type.h2.copy(fontSize = 18.sp, lineHeight = 22.sp))
-        Text(
-            line ?: page.blurb, Modifier.padding(top = 2.dp), color = if (line != null) c.fg else c.mut,
-            style = AppTheme.type.small.copy(fontWeight = if (line != null) FontWeight.Medium else FontWeight.Normal),
-        )
-        if (fraction != null) {
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.bg.copy(alpha = 0.7f))) {
-                Box(Modifier.fillMaxHeight().fillMaxWidth(bar.coerceIn(0f, 1f)).clip(RoundedCornerShape(3.dp)).background(c.accent))
-            }
+        Column(Modifier.weight(1f)) {
+            Text(page.label, color = c.fg, style = AppTheme.type.bodyStrong)
+            Text(line ?: page.blurb, color = c.mut, style = AppTheme.type.small)
         }
+        Icon(AppIcons.Forward, null, Modifier.size(18.dp), tint = c.mut)
     }
 }
 

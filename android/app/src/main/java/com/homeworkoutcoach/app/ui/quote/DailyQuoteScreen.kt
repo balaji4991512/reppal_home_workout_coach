@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,23 +33,31 @@ import java.time.format.DateTimeFormatter
  * says what, when and where is far more likely to happen than a vague wish. (A short video may take the line's place.)
  */
 @Composable
-fun DailyQuoteScreen(today: LocalDate, onDone: (String?) -> Unit) {
+fun DailyQuoteScreen(today: LocalDate, name: String, onDone: (String?) -> Unit) {
     val c = AppTheme.colors
     var plan by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+    val hour = java.time.LocalTime.now().hour
+    val hello = when {
+        hour < 12 -> "Good morning"
+        hour < 17 -> "Good afternoon"
+        else -> "Good evening"
+    }
     Column(
         Modifier.fillMaxSize()
-            .background(Brush.linearGradient(listOf(c.accentSoft, c.tintPeach), start = Offset.Zero, end = Offset(1200f, 2400f)))
-            .safeDrawingPadding().imePadding().padding(horizontal = 28.dp, vertical = 32.dp),
+            .background(Brush.verticalGradient(listOf(c.accentSoft, c.bg)))
+            .safeDrawingPadding().imePadding().padding(horizontal = 24.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
+            com.homeworkoutcoach.app.ui.components.FlameScene(190.dp) { com.homeworkoutcoach.app.ui.build.Flame(it) }
             Text(
-                today.format(DateTimeFormatter.ofPattern("EEEE d MMMM")),
-                color = c.mut, style = AppTheme.type.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                if (name.isBlank()) "$hello!" else "$hello, ${name.trim().substringBefore(' ')}!",
+                color = c.fg, style = AppTheme.type.h1.copy(fontSize = 30.sp, lineHeight = 34.sp), textAlign = TextAlign.Center,
             )
-            Text("🔥", fontSize = 44.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            Text(DailyQuote.forDay(today), color = c.mut, style = AppTheme.type.body.copy(fontSize = 18.sp, lineHeight = 26.sp), textAlign = TextAlign.Center)
             Text(
-                DailyQuote.forDay(today), color = c.fg, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-                style = AppTheme.type.h1.copy(fontSize = 32.sp, lineHeight = 40.sp),
+                today.format(DateTimeFormatter.ofPattern("EEE, d MMM")), color = c.fg, style = AppTheme.type.label,
+                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(c.soft).padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

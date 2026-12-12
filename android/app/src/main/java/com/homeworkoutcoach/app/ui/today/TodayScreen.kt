@@ -1,6 +1,7 @@
 package com.homeworkoutcoach.app.ui.today
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -94,65 +95,40 @@ fun ColumnScope.DueToday(
     // The habit whose amount box is open.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
 
+    // One card, one row per thing due: tap the circle to tick it, the row to open it.
     H2("Due today", top = 20.dp)
-    if (s.total > 0) ProgressCard(s.done, s.total) else Muted(s.summary, Modifier.padding(top = 4.dp))
-
-    Section("Workout", null, {})
-    WorkoutCard(s.workout, onStartWorkout, onSetup)
-
-    if (s.habits.isNotEmpty()) {
-        Section("Habits", "All habits", onHabits)
-        if (s.habits.none { it.done }) TickHint(Modifier.padding(top = 10.dp))
-        s.habits.forEachIndexed { i, row ->
-            HabitRow(
-                row = row,
-                dueToday = true,
-                expanded = open == row.id,
-                onBadge = {
-                    if (row.kind == HabitKind.DONE) vm.recordHabit(row, if (row.done) 0 else 1)
-                    else open = if (open == row.id) null else row.id
-                },
+    Column(
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(22.dp)).padding(vertical = 6.dp),
+    ) {
+        when (val w = s.workout) {
+            is WorkoutCardUi.Next -> DueRow("Workout: ${w.title}", w.detail, false, onTick = null, onOpen = onStartWorkout)
+            is WorkoutCardUi.Done -> DueRow("Workout: ${w.title}", "Done", true, onTick = null, onOpen = {})
+            is WorkoutCardUi.Rest -> DueRow("Rest day", if (w.nextDay.isEmpty()) w.nextTitle else "Next: ${w.nextTitle} on ${w.nextDay}", true, onTick = null, onOpen = {})
+            WorkoutCardUi.NoPlan -> DueRow("Set up your workout plan", null, false, onTick = null, onOpen = onSetup)
+        }
+        s.habits.forEach { row ->
+            DueRow(
+                row.name, row.progress, row.done,
+                onTick = if (row.kind == HabitKind.DONE) ({ vm.recordHabit(row, if (row.done) 0 else 1) }) else null,
                 onOpen = { onOpenHabit(row.id) },
-                onSet = { vm.recordHabit(row, it) },
-                card = true,
-                enter = i,
             )
         }
-    } else if (!s.hasHabits) {
-        Section("Habits", null, {})
-        Muted("Track the things you want to do every day or every week.")
-        Chip("Add a habit", false, onAddHabit, small = true)
-    }
-
-    Section("Tasks", "Planner", onPlanner)
-    if (s.tasks.tasks.isEmpty() && s.tasks.carriedOver.isEmpty()) {
-        Muted("Nothing planned for today.")
-        Chip("Add a task", false, onPlanner, small = true)
-    } else {
-        s.tasks.tasks.forEachIndexed { i, row ->
-            key(row.id) { TaskCard(row, onTick = { vm.toggleTask(row.id) }, onOpen = { onOpenTask(row.id) }, onTomorrow = { vm.moveToTomorrow(row.id) }, enter = i) }
+        (s.tasks.tasks + s.tasks.carriedOver).forEach { t ->
+            key(t.id) {
+                DueRow(t.title, t.time ?: t.dayLabel, t.done, onTick = { vm.toggleTask(t.id) }, onOpen = { onOpenTask(t.id) })
+            }
         }
-        CarriedOverCard(
-            s.tasks.carriedOver,
-            onTick = vm::toggleTask, onOpen = onOpenTask, onToday = vm::moveToToday, onTomorrow = vm::moveToTomorrow, onDelete = vm::deleteTask,
+        DueRow(
+            if (s.journalWritten) "Journal written" else "Journal: two lines", if (s.journalWritten) null else "One win, one thing to do better",
+            s.journalWritten, onTick = null, onOpen = onJournal,
         )
-    }
-
-    Section("Journal", null, {})
-    Row(
-        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
-            .clickable(role = Role.Button, onClick = onJournal).padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (s.journalWritten) c.tintMint else c.tintRose), contentAlignment = Alignment.Center) {
-            Icon(if (s.journalWritten) AppIcons.Check else AppIcons.Pen, null, Modifier.size(22.dp), tint = if (s.journalWritten) c.ok else c.fg)
+        if (!s.hasHabits) {
+            Text(
+                "+ Add a habit", color = c.accent, style = AppTheme.type.label,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp).clickable(role = Role.Button, onClick = onAddHabit),
+            )
         }
-        Column(Modifier.weight(1f)) {
-            Body(if (s.journalWritten) "Written today" else "Write two lines about today", strong = true)
-            Small(if (s.journalWritten) "Tap to read or change it." else "One win, and one thing to do better.")
-        }
-        Icon(AppIcons.Forward, null, Modifier.size(18.dp), tint = c.mut)
     }
     H2("Your plans", top = 28.dp)
 }
@@ -232,6 +208,28 @@ private fun WorkoutCard(card: WorkoutCardUi, onStart: () -> Unit, onSetup: () ->
                 Body("Rest day", strong = true)
                 Small(if (card.nextDay.isEmpty()) card.nextTitle else "Next up: ${card.nextTitle} on ${card.nextDay}")
             }
+        }
+    }
+}
+
+/** A line of the due list: a circle (ticked when done; tappable when [onTick] is given), the name, a short note. */
+@Composable
+private fun DueRow(title: String, note: String?, done: Boolean, onTick: (() -> Unit)?, onOpen: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            Modifier.size(26.dp).clip(CircleShape).background(if (done) c.ok else c.soft)
+                .border(androidx.compose.foundation.BorderStroke(2.dp, if (done) c.ok else c.mut.copy(alpha = 0.5f)), CircleShape)
+                .then(if (onTick != null) Modifier.clickable(role = Role.Checkbox, onClick = onTick) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) { if (done) Icon(AppIcons.Check, null, Modifier.size(16.dp), tint = c.soft) }
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.fg, style = AppTheme.type.body)
+            note?.let { Text(it, color = c.mut, style = AppTheme.type.small) }
         }
     }
 }

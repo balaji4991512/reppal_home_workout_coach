@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import com.homeworkoutcoach.app.ui.components.CalendarStrip
 import com.homeworkoutcoach.app.ui.components.TextLink
 import com.homeworkoutcoach.app.ui.components.fadeLiftIn
@@ -239,43 +240,62 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
         H1("Focus")
         if (running != null) {
             val remaining = Focus.remainingMillis(running.run, now)
-            Hero(Modifier.padding(top = 16.dp)) {
-                Pill(running.title ?: "A focus session")
-                Dial(Focus.fraction(running.run, now).toFloat(), 240.dp, 16.dp, Modifier.padding(top = 20.dp)) {
+            Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Pill(listOfNotNull("Focus", running.run.tag).joinToString(" · "))
+                Dial(Focus.fraction(running.run, now).toFloat(), 250.dp, 16.dp, Modifier.padding(top = 18.dp)) {
                     Text(
                         Focus.format(remaining), color = if (running.paused) c.mut else c.fg, textAlign = TextAlign.Center,
                         style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
                     )
                     Small(if (running.paused) "Paused" else "of ${running.plannedText}", color = c.mut)
                 }
-                if (running.paused) {
-                    AccentButton("Resume", vm::resume, Modifier.padding(top = 24.dp), icon = AppIcons.Play)
-                } else {
-                    AccentButton("Pause", vm::pause, Modifier.padding(top = 24.dp), icon = AppIcons.Pause)
+                com.homeworkoutcoach.app.ui.components.FlameScene(120.dp, Modifier.padding(top = 4.dp)) { com.homeworkoutcoach.app.ui.build.Flame(it) }
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (running.paused) {
+                        AccentButton("Resume", vm::resume, Modifier.weight(1f), icon = AppIcons.Play)
+                    } else {
+                        SoftButton("Pause", vm::pause, Modifier.weight(1f))
+                    }
+                    SoftButton("End", vm::stop, Modifier.weight(1f))
                 }
-                SoftButton("End session", vm::stop, Modifier.padding(top = 10.dp))
-                Text(
-                    if (running.paused) "The clock waits for you. Paused time doesn’t count." else "The time you have spent so far is kept.",
-                    Modifier.padding(top = 10.dp), color = c.mut, style = AppTheme.type.small, textAlign = TextAlign.Center,
-                )
+                Column(
+                    Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.accentSoft).padding(14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(if (running.paused) "The clock waits for you" else "Keep going!", color = c.fg, style = AppTheme.type.bodyStrong)
+                    Small(if (running.paused) "Paused time doesn't count." else "You're building a stronger you. 💜")
+                }
             }
         } else if (rest != null) {
             val b = rest!!.toBreak()
             val left = Focus.breakLeftMillis(b, now)
-            Hero(Modifier.padding(top = 16.dp)) {
-                Pill("Session done. Break time")
-                Dial((left.toFloat() / (b.minutes * 60_000f)).coerceIn(0f, 1f), 240.dp, 16.dp, Modifier.padding(top = 20.dp)) {
-                    Text(
-                        Focus.format(left), color = c.fg, textAlign = TextAlign.Center,
-                        style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
-                    )
-                    Small("of ${b.minutes} min break", color = c.mut)
-                }
+            var done by rememberSaveable { mutableStateOf(setOf<Int>()) }
+            Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(AppIcons.Cup, null, Modifier.size(44.dp), tint = c.accent)
+                Text("Break time", color = c.fg, style = AppTheme.type.h1, modifier = Modifier.padding(top = 6.dp))
                 Text(
-                    "Stand up, stretch, drink some water, look out of a window.",
-                    Modifier.padding(top = 16.dp), color = c.fg, style = AppTheme.type.body, textAlign = TextAlign.Center,
+                    Focus.format(left), color = c.fg, textAlign = TextAlign.Center,
+                    style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
                 )
-                SoftButton("Skip the break", vm::skipBreak, Modifier.padding(top = 16.dp))
+                Small("Time to rest and reset.")
+                com.homeworkoutcoach.app.ui.components.FlameScene(130.dp, Modifier.padding(top = 8.dp)) { com.homeworkoutcoach.app.ui.build.Flame(it) }
+                listOf("Hydrate", "Stretch a little", "Look away from the screen").forEachIndexed { i, step ->
+                    val ticked = i in done
+                    Row(
+                        Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            .clickable(role = Role.Checkbox) { done = if (ticked) done - i else done + i }.padding(vertical = 8.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            Modifier.size(24.dp).clip(CircleShape).background(if (ticked) c.accent else c.soft)
+                                .border(androidx.compose.foundation.BorderStroke(2.dp, if (ticked) c.accent else c.mut.copy(alpha = 0.5f)), CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { if (ticked) Icon(AppIcons.Check, null, Modifier.size(14.dp), tint = c.onAccent) }
+                        Text(step, color = c.fg, style = AppTheme.type.body)
+                    }
+                }
+                AccentButton("Skip the break", vm::skipBreak, Modifier.padding(top = 12.dp))
             }
         } else {
             breakOver?.let { b ->
@@ -437,7 +457,7 @@ private fun Dial(fraction: Float, size: Dp, stroke: Dp, modifier: Modifier = Mod
             val w = stroke.toPx()
             val topLeft = Offset(w / 2, w / 2)
             val arc = Size(this.size.width - w, this.size.height - w)
-            drawArc(c.bg.copy(alpha = 0.65f), 0f, 360f, false, topLeft, arc, style = Stroke(w))
+            drawArc(c.accentSoft, 0f, 360f, false, topLeft, arc, style = Stroke(w))
             if (fraction > 0f) {
                 val sweep = Brush.linearGradient(listOf(c.accent, c.coral), start = Offset.Zero, end = Offset(this.size.width, this.size.height))
                 drawArc(sweep, -90f, 360f * fraction.coerceIn(0f, 1f), false, topLeft, arc, style = Stroke(w, cap = StrokeCap.Round))
@@ -451,7 +471,7 @@ private fun Dial(fraction: Float, size: Dp, stroke: Dp, modifier: Modifier = Mod
 private fun Pill(text: String) {
     val c = AppTheme.colors
     Text(
-        text, Modifier.clip(RoundedCornerShape(99.dp)).background(c.bg.copy(alpha = 0.7f)).padding(horizontal = 14.dp, vertical = 6.dp),
+        text, Modifier.clip(RoundedCornerShape(99.dp)).background(c.accentSoft).padding(horizontal = 14.dp, vertical = 6.dp),
         color = c.fg, style = AppTheme.type.small.copy(fontWeight = FontWeight.Medium),
     )
 }
@@ -552,10 +572,10 @@ private fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier =
 private fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = AppTheme.colors
     Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(18.dp)).background(c.bg.copy(alpha = 0.8f))
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(99.dp)).background(c.accentSoft)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = c.fg, style = AppTheme.type.bodyStrong) }
+    ) { Text(text, color = c.accent, style = AppTheme.type.bodyStrong) }
 }
 
 @Composable

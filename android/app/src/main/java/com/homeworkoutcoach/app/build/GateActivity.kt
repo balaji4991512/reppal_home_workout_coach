@@ -8,6 +8,19 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -103,41 +116,67 @@ class GateActivity : ComponentActivity() {
                 if (tracker.useEmergency()) letThrough() else waiting = -1
             }
         }
+        val icon = remember(pkg) {
+            runCatching { packageManager.getApplicationIcon(pkg).toBitmap(144, 144).asImageBitmap() }.getOrNull()
+        }
         Column(
-            Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 32.dp),
+            Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
             verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            icon?.let { Image(it, null, Modifier.size(64.dp).clip(RoundedCornerShape(18.dp))) }
             Text(
                 if (block) "Time's up for $name" else "Opening $name",
-                color = c.fg, style = AppTheme.type.h1, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+                color = c.fg, style = AppTheme.type.h1, modifier = Modifier.fillMaxWidth().padding(top = 14.dp), textAlign = TextAlign.Center,
+            )
+            Text(
+                if (block) "You've used today's scroll time." else "Take a breath. Do you still want to?",
+                color = c.mut, style = AppTheme.type.body, modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center,
             )
             if (s != null) {
-                Spacer(Modifier.height(20.dp))
-                Text(
-                    "Today: built ${minutes(s.builtMinutes)} · scrolled ${minutes(s.scrollMinutes)}",
-                    color = c.mut, style = AppTheme.type.body, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(16.dp))
-                Text(
-                    if (block) "0:00 left" else "${clock(s.balanceMillis)} left",
-                    color = c.fg, style = AppTheme.type.h1.copy(fontSize = 52.sp, lineHeight = 56.sp),
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                )
-                Text(
-                    if (block) "Build to earn more: 25 minutes earns 5." else "of scrolling earned today. 25 minutes of building earns 5 more.",
-                    color = c.mut, style = AppTheme.type.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                )
-                if (s.main.days > 0) {
+                // Built against scrolled, as on Home.
+                Row(
+                    Modifier.padding(top = 20.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.soft)
+                        .border(BorderStroke(1.dp, c.bd), RoundedCornerShape(20.dp)).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Built", color = c.mut, style = AppTheme.type.small)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            com.homeworkoutcoach.app.ui.build.Flame(22.dp)
+                            Text(minutes(s.builtMinutes), color = c.accent, style = AppTheme.type.h2.copy(fontSize = 22.sp))
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Scrolled", color = c.mut, style = AppTheme.type.small)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(AppIcons.Phone, null, Modifier.size(20.dp), tint = c.scroll)
+                            Text(
+                                "${minutes(s.scrollMinutes)} / ${minutes((s.allowanceMillis / 60_000L).toInt())}",
+                                color = c.fg, style = AppTheme.type.h2.copy(fontSize = 20.sp),
+                            )
+                        }
+                    }
+                }
+                Row(
+                    Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.accentSoft).padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(AppIcons.Timer, null, Modifier.size(22.dp), tint = c.accent)
                     Text(
-                        "🔥 ${s.main.days} day${if (s.main.days == 1) "" else "s"} building more than scrolling",
-                        color = c.fg, style = AppTheme.type.body,
-                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp), textAlign = TextAlign.Center,
+                        if (block) "0:00 left" else "${clock(s.balanceMillis)} left today",
+                        color = c.fg, style = AppTheme.type.h2.copy(fontSize = 22.sp), modifier = Modifier.padding(start = 8.dp),
                     )
                 }
+                Text(
+                    "25 minutes of building earns 5 more.", color = c.mut, style = AppTheme.type.small,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp), textAlign = TextAlign.Center,
+                )
             }
-            Spacer(Modifier.height(32.dp))
-            AccentButton("Start a focus session", { open(OPEN_FOCUS) }, icon = AppIcons.Timer)
-            PrimaryButton("Start a workout", { open(OPEN_WORKOUT) }, alt = true)
+            Spacer(Modifier.height(24.dp))
+            AccentButton("Start a focus session", { open(OPEN_FOCUS) }, icon = AppIcons.Play)
+            GateButton("Start a workout", AppIcons.Dumbbell) { open(OPEN_WORKOUT) }
             if (!block) {
                 // A short pause before the app can be opened; building or leaving needs no wait.
                 var wait by remember(pkg) { mutableIntStateOf(com.homeworkoutcoach.engine.Earn.OPEN_WAIT_SECONDS) }
@@ -147,17 +186,11 @@ class GateActivity : ComponentActivity() {
                         wait -= 1
                     }
                 }
-                PrimaryButton(if (wait > 0) "Open $name in $wait s" else "Open $name", {
+                GateButton(if (wait > 0) "Open $name in $wait s" else "Open $name", null, muted = wait > 0) {
                     if (wait == 0) {
                         ScrollGuard.instance?.pass(pkg)
                         finish()
                     }
-                }, alt = true)
-                if (wait > 0) {
-                    Text(
-                        "Take a breath. Do you still want to?", color = c.mut, style = AppTheme.type.small,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center,
-                    )
                 }
             } else if (s != null) {
                 val label = when {
@@ -165,11 +198,14 @@ class GateActivity : ComponentActivity() {
                     s.emergenciesLeft > 0 -> "I really need it (${s.emergenciesLeft} left today)"
                     else -> "No more today. Back to building."
                 }
-                PrimaryButton(label, {
+                GateButton(label, AppIcons.Bolt, muted = s.emergenciesLeft == 0) {
                     if (waiting < 0 && s.emergenciesLeft > 0) waiting = 30
-                }, alt = true)
+                }
             }
-            PrimaryButton("Not now", { home() }, alt = true)
+            Text(
+                "Not now", color = c.mut, style = AppTheme.type.label,
+                modifier = Modifier.padding(top = 14.dp).clip(RoundedCornerShape(12.dp)).clickable { home() }.padding(horizontal = 20.dp, vertical = 10.dp),
+            )
         }
         // Keep the numbers fresh if the screen stays up.
         LaunchedEffect(pkg) {
@@ -177,6 +213,20 @@ class GateActivity : ComponentActivity() {
                 delay(15_000)
                 scope.launch { summary = tracker.summary() }
             }
+        }
+    }
+
+    @Composable
+    private fun GateButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, muted: Boolean = false, onClick: () -> Unit) {
+        val c = AppTheme.colors
+        Row(
+            Modifier.padding(top = 10.dp).fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(99.dp))
+                .background(if (muted) c.accentSoft.copy(alpha = 0.6f) else c.accentSoft).clickable(onClick = onClick).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            icon?.let { Icon(it, null, Modifier.size(18.dp), tint = c.accent) }
+            Text(text, color = if (muted) c.mut else c.accent, style = AppTheme.type.bodyStrong, modifier = Modifier.padding(start = if (icon != null) 8.dp else 0.dp))
         }
     }
 
