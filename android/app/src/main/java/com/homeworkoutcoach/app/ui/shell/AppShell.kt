@@ -223,9 +223,9 @@ fun AppShell(
                     }
                 },
                 me = {
-                    HubScreen(Tab.Me, settings.started, { r -> guarded { open(r) } }) {
+                    HubScreen(Tab.Me, settings.started, { r -> guarded { open(r) } }, footer = {
                         MeHeader(settings, account, onTheme, onVoice) { if (account == null) onSignIn() else onSignOut() }
-                    }
+                    })
                 },
             )
         }
@@ -265,9 +265,7 @@ private fun AppNavHost(
     me: @Composable () -> Unit,
 ) {
     NavHost(nav, startDestination = if (started) Dest.Today.route else Dest.Setup.route) {
-        composable(Tab.Train.root) { HubScreen(Tab.Train, started, onOpen) }
-        composable(Tab.Plan.root) { HubScreen(Tab.Plan, started, onOpen) }
-        composable(Tab.Reflect.root) { HubScreen(Tab.Reflect, started, onOpen) }
+        composable(Tab.Build.root) { HubScreen(Tab.Build, started, onOpen) }
         composable(Tab.Me.root) { me() }
         composable(Dest.Week.route) {
             WeekScreen(

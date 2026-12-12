@@ -56,8 +56,7 @@ class HubPresenterTest {
 
     @Test
     fun trainCountsThisWeeksWorkoutsAndTheLastWeighIn() {
-        val ui = HubPresenter.present(
-            Tab.Train,
+        val ui = HubPresenter.train(
             hub(workouts = listOf(WorkoutFact(monday.minusDays(1)), WorkoutFact(monday), WorkoutFact(today)), weight = today.minusDays(1) to 83.6),
         )
         val hero = ui.hero!!
@@ -72,7 +71,7 @@ class HubPresenterTest {
 
     @Test
     fun trainBeforeThePlanIsSetUpInvitesSettingItUp() {
-        val ui = HubPresenter.present(Tab.Train, hub(started = false, planned = null))
+        val ui = HubPresenter.train(hub(started = false, planned = null))
         assertEquals("Set up your plan to begin", ui.hero!!.label)
         assertNull(ui.hero!!.fraction)
         assertTrue(ui.lines.isEmpty())
@@ -80,8 +79,7 @@ class HubPresenterTest {
 
     @Test
     fun planCountsTodaysHabitsRoutinesTasksAndFocus() {
-        val ui = HubPresenter.present(
-            Tab.Plan,
+        val ui = HubPresenter.plan(
             hub(
                 habits = listOf(habit("a", true), habit("b", false), habit("c", true)),
                 routines = listOf(routine("m"), routine("e")),
@@ -105,7 +103,7 @@ class HubPresenterTest {
 
     @Test
     fun anEmptyPlanTabInvitesAddingThings() {
-        val ui = HubPresenter.present(Tab.Plan, hub())
+        val ui = HubPresenter.plan(hub())
         assertEquals("Add a habit to begin", ui.hero!!.label)
         assertEquals("Add your first habit", ui.lines.getValue("habits"))
         assertEquals("Add a routine", ui.lines.getValue("routines"))
@@ -116,8 +114,7 @@ class HubPresenterTest {
     @Test
     fun reflectShowsTheWeekGoalsJournalAndFocus() {
         val goal = { id: String, from: Int, to: Int -> Goal(id, id, GoalKind.WORKOUTS, 5.0, today.plusDays(from.toLong()), today.plusDays(to.toLong())) }
-        val ui = HubPresenter.present(
-            Tab.Reflect,
+        val ui = HubPresenter.reflect(
             hub(
                 habits = listOf(habit("a", true)),
                 goals = listOf(goal("run", -3, 10), goal("later", 5, 20), goal("old", -30, -5)),
@@ -134,7 +131,7 @@ class HubPresenterTest {
 
     @Test
     fun reflectWithNothingYetSaysSo() {
-        val ui = HubPresenter.present(Tab.Reflect, hub())
+        val ui = HubPresenter.reflect(hub())
         assertEquals("–", ui.hero!!.big)
         assertEquals("Set your first goal", ui.lines.getValue("goals"))
         assertEquals("Not written yet today", ui.lines.getValue("journal"))
@@ -146,15 +143,31 @@ class HubPresenterTest {
     @Test
     fun aFinishedWeekAndDayAreSaidWarmly() {
         val done = hub(workouts = listOf(WorkoutFact(monday), WorkoutFact(today.minusDays(1)), WorkoutFact(today)), habits = listOf(habit("a", true)))
-        assertEquals("Week complete. Well done.", HubPresenter.present(Tab.Train, done).hero!!.sub)
-        assertEquals("All done today. Nice.", HubPresenter.present(Tab.Plan, done).hero!!.sub)
-        assertEquals(1f, HubPresenter.present(Tab.Reflect, hub(journal = setOf(today))).fractions.getValue("journal"), 0f)
+        assertEquals("Week complete. Well done.", HubPresenter.train(done).hero!!.sub)
+        assertEquals("All done today. Nice.", HubPresenter.plan(done).hero!!.sub)
+        assertEquals(1f, HubPresenter.reflect(hub(journal = setOf(today))).fractions.getValue("journal"), 0f)
     }
 
     @Test
     fun meShowsThePlanInALine() {
-        assertEquals("Beginner, 3 days a week", HubPresenter.present(Tab.Me, hub()).lines.getValue("setup"))
-        assertTrue(HubPresenter.present(Tab.Me, hub(started = false)).lines.isEmpty())
+        assertEquals("Beginner, 3 days a week", HubPresenter.me(hub()).lines.getValue("setup"))
+        assertTrue(HubPresenter.me(hub(started = false)).lines.isEmpty())
         assertNull(HubPresenter.present(Tab.Today, hub()).hero)
+    }
+
+    @Test
+    fun buildListsEveryToolsLineWithNoBigNumber() {
+        val ui = HubPresenter.present(Tab.Build, hub(workouts = listOf(WorkoutFact(today)), focus = listOf(FocusFact(today, 25))))
+        assertNull(ui.hero)
+        assertEquals("25 min today", ui.lines.getValue("focus"))
+        assertTrue("week" in ui.lines)
+    }
+
+    @Test
+    fun youLooksBackAndHoldsTheSettings() {
+        val ui = HubPresenter.present(Tab.Me, hub(journal = setOf(today)))
+        assertEquals("Written today", ui.lines.getValue("journal"))
+        assertEquals("Beginner, 3 days a week", ui.lines.getValue("setup"))
+        assertEquals("of habit days this week", HubPresenter.present(Tab.Me, hub(habits = listOf(habit("a", true)))).hero!!.label)
     }
 }

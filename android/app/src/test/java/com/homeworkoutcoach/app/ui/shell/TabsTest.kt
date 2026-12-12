@@ -11,8 +11,8 @@ class TabsTest {
     private val pages = Tab.entries.flatMap { t -> t.pages.map { t to it } }
 
     @Test
-    fun thereAreFiveTabsWithTodayFirst() {
-        assertEquals(listOf("Today", "Train", "Plan", "Reflect", "Me"), Tab.entries.map { it.label })
+    fun thereAreThreeTabsWithHomeFirst() {
+        assertEquals(listOf("Home", "Build", "You"), Tab.entries.map { it.label })
         assertTrue(Tab.Today.pages.isEmpty()) // Today is home, not a hub
     }
 
@@ -28,10 +28,12 @@ class TabsTest {
 
     @Test
     fun theGroupsAreTheAgreedOnes() {
-        assertEquals(listOf("Week", "Workout", "Body"), Tab.Train.pages.map { it.label })
-        assertEquals(listOf("Habits", "Routines", "Planner", "Focus"), Tab.Plan.pages.map { it.label })
-        assertEquals(listOf("Progress", "Goals", "Journal", "Character"), Tab.Reflect.pages.map { it.label })
-        assertEquals(listOf("Profile", "Plan settings", "How it works", "Privacy"), Tab.Me.pages.map { it.label })
+        // Focus first: it takes the whole width as the odd one out.
+        assertEquals(listOf("Focus", "Workout", "Week", "Habits", "Routines", "Planner", "Body"), Tab.Build.pages.map { it.label })
+        assertEquals(
+            listOf("Progress", "Goals", "Journal", "Character", "Profile", "Plan settings", "How it works", "Privacy"),
+            Tab.Me.pages.map { it.label },
+        )
     }
 
     @Test
@@ -43,9 +45,9 @@ class TabsTest {
     @Test
     fun detailScreensBelongToTheTabTheyWereOpenedFrom() {
         listOf("habit/{id}", "habit/{id}/edit", "habit-new", "routine/{id}/run", "routine/{id}/edit", "routine-new", "task/{id}")
-            .forEach { assertEquals(it, Tab.Plan, Tab.of(it)) }
-        listOf("goal/{id}", "goal-new", "exercise/{id}").forEach { assertEquals(it, Tab.Reflect, Tab.of(it)) }
-        assertEquals(Tab.Train, Tab.of("arrange"))
+            .forEach { assertEquals(it, Tab.Build, Tab.of(it)) }
+        listOf("goal/{id}", "goal-new", "exercise/{id}").forEach { assertEquals(it, Tab.Me, Tab.of(it)) }
+        assertEquals(Tab.Build, Tab.of("arrange"))
         assertNull(Tab.of(null))
         assertNull(Tab.of("somewhere/else"))
     }
@@ -56,7 +58,7 @@ class TabsTest {
         assertTrue(Tab.isHubPage("progress"))
         assertFalse(Tab.isHubPage("habit/{id}")) // has its own back arrow
         assertFalse(Tab.isHubPage("today"))
-        assertFalse(Tab.isHubPage("hub/plan"))
+        assertFalse(Tab.isHubPage("hub/build"))
         assertFalse(Tab.isHubPage(null))
     }
 

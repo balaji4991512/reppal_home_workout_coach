@@ -45,16 +45,17 @@ data class HubUi(
 object HubPresenter {
     fun present(tab: Tab, h: HubInputs): HubUi = when (tab) {
         Tab.Today -> HubUi(null, emptyMap())
-        Tab.Train -> train(h)
-        Tab.Plan -> plan(h)
-        Tab.Reflect -> reflect(h)
-        Tab.Me -> HubUi(
-            null,
-            if (h.started) mapOf("setup" to "${Copy.levelName(h.level)}, ${Copy.count(h.daysPerWeek, "day")} a week") else emptyMap(),
-        )
+        // The day's score is on Home, so Build has no big number: just each tool's live line.
+        Tab.Build -> train(h).let { t -> plan(h).let { p -> HubUi(null, t.lines + p.lines, t.fractions + p.fractions) } }
+        Tab.Me -> reflect(h).let { r -> me(h).let { m -> HubUi(r.hero, r.lines + m.lines, r.fractions + m.fractions) } }
     }
 
-    private fun train(h: HubInputs): HubUi {
+    internal fun me(h: HubInputs): HubUi = HubUi(
+        null,
+        if (h.started) mapOf("setup" to "${Copy.levelName(h.level)}, ${Copy.count(h.daysPerWeek, "day")} a week") else emptyMap(),
+    )
+
+    internal fun train(h: HubInputs): HubUi {
         val monday = Habits.weekStart(h.today)
         val done = h.inputs.workouts.count { !it.date.isBefore(monday) && !it.date.isAfter(h.today) }
         val planned = h.inputs.plannedWorkoutsPerWeek
@@ -74,7 +75,7 @@ object HubPresenter {
         return HubUi(hero, lines, fractions)
     }
 
-    private fun plan(h: HubInputs): HubUi {
+    internal fun plan(h: HubInputs): HubUi {
         val i = h.inputs
         val due = i.habits.filter { Habits.isDue(it.habit, it.log, h.today) }
         val habitsDone = due.count { Habits.isDone(it.habit, it.log, h.today) }
@@ -103,7 +104,7 @@ object HubPresenter {
         return HubUi(hero, lines, fractions)
     }
 
-    private fun reflect(h: HubInputs): HubUi {
+    internal fun reflect(h: HubInputs): HubUi {
         val week = OverviewPresenter.present(Overviews.compute(h.inputs, OverviewRange.WEEK, h.today), h.today)
         val hero = if (!week.hasHabits) {
             HubHeroUi(null, "–", "Add a habit and your week shows here", null)

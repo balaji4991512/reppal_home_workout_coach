@@ -66,6 +66,17 @@ The first time Wick opens each day it shows one short line (written for Wick, no
 optional. The plan shows at the top of Today that day and can be changed there. (Plans that say when and where are
 far more likely to be carried out than intentions alone.) A short video may take the line's place later.
 
+## Navigation
+Three tabs instead of five, with building at the centre:
+- **Home** (was Today): the plan for the day, the streak and the day's score (Built against Scrolled), the area
+  streaks, and today's workout, habits, tasks and journal below.
+- **Build**: every tool that earns building time, Focus first (full width), then Workout, Week, Habits, Routines,
+  Planner and Body. Each tile keeps its live line ("40 min today", "2 of 3 this week"). No big number on top: the
+  score lives on Home.
+- **You**: looking back (Progress, Goals, Journal, Character) and settings (Profile, Plan settings, How it works,
+  Privacy), with the account, appearance and voice header as before. The big number on top is the week's habit days.
+Every page keeps its route; only which tab it sits under changes.
+
 ## Open questions (next)
 - What the main screen shows, and how the streaks look.
 - Which of today's tools stay as they are (workout coach, focus timer, journal, planner, habits) and how each feeds

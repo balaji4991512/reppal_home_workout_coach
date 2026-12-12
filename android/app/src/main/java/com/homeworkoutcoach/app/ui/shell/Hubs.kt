@@ -101,7 +101,13 @@ fun BottomBar(selected: Tab?, onSelect: (Tab) -> Unit) {
 
 /** A tab's page: a hero with today's number, then a colourful tile for each page showing what is happening there. */
 @Composable
-fun HubScreen(tab: Tab, started: Boolean, onOpen: (String) -> Unit, header: @Composable ColumnScope.() -> Unit = {}) {
+fun HubScreen(
+    tab: Tab,
+    started: Boolean,
+    onOpen: (String) -> Unit,
+    header: @Composable ColumnScope.() -> Unit = {},
+    footer: @Composable ColumnScope.() -> Unit = {},
+) {
     val c = AppTheme.colors
     val vm: HubViewModel = viewModel(factory = Factories.Hub)
     val all by vm.ui.collectAsStateWithLifecycle()
@@ -133,6 +139,7 @@ fun HubScreen(tab: Tab, started: Boolean, onOpen: (String) -> Unit, header: @Com
                 }
             }
         }
+        footer()
     }
 }
 
@@ -223,6 +230,7 @@ private fun PageTile(
 /** Who you are and the plan in a line, with signing in or out; then the theme. */
 @Composable
 fun MeHeader(settings: UserSettings, account: Account?, onTheme: (ThemeMode) -> Unit, onVoice: (Boolean) -> Unit, onAccount: () -> Unit) {
+    H2("Account and settings", top = 32.dp)
     val c = AppTheme.colors
     val initial = settings.name.trim().firstOrNull()?.uppercase() ?: "W"
     Row(
@@ -256,7 +264,6 @@ fun MeHeader(settings: UserSettings, account: Account?, onTheme: (ThemeMode) -> 
         }
     }
     VoiceSetting(settings.listenForWick, onVoice)
-    H2("More", top = 24.dp)
 }
 
 /**
