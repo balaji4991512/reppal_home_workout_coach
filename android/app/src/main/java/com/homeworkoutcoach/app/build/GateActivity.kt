@@ -54,8 +54,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Shown over a picked app as it opens. The prompt: today's build and scroll, the time left, and the choices (focus,
- * workout, or open it). The block, when no time is left: the same without "open", plus "I really need it" (2 minutes
+ * Shown over a blocked app as it opens. The prompt: today's build and scroll, the time left, and the choices (focus,
+ * or open it). The block, when no time is left: the same without "open", plus "I really need it" (2 minutes
  * after a 30-second wait, twice a day).
  */
 class GateActivity : ComponentActivity() {
@@ -176,7 +176,6 @@ class GateActivity : ComponentActivity() {
             }
             Spacer(Modifier.height(24.dp))
             AccentButton("Start a focus session", { open(OPEN_FOCUS) }, icon = AppIcons.Play)
-            GateButton("Start a workout", AppIcons.Dumbbell) { open(OPEN_WORKOUT) }
             if (!block) {
                 // A short pause before the app can be opened; building or leaving needs no wait.
                 var wait by remember(pkg) { mutableIntStateOf(com.homeworkoutcoach.engine.Earn.OPEN_WAIT_SECONDS) }

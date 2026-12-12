@@ -39,6 +39,7 @@ enum class Tab(val label: String, val icon: ImageVector, val root: String, val t
             HubPage("Body", "Weigh in and see how it moves", AppIcons.Scale, "body", needsPlan = true),
             HubPage("Journal", "Two lines about your day", AppIcons.Pen, "journal"),
             HubPage("Character", "What you did this week, and one focus", AppIcons.Star, "character"),
+            HubPage("Blocked apps", "Add or remove apps Wick blocks", AppIcons.Lock, "blocked-apps"),
             HubPage("Profile", "Your details, backup and your data", AppIcons.User, "profile", needsPlan = true),
             HubPage("Plan settings", "Equipment, level and days a week", AppIcons.Sliders, "setup"),
             HubPage("How it works", "Why a number changed", AppIcons.Info, "how"),
@@ -58,7 +59,7 @@ enum class Tab(val label: String, val icon: ImageVector, val root: String, val t
                 r == "hub/plan" || r.startsWith("habit") || r.startsWith("routine") || r == "planner" || r.startsWith("task") ||
                     r.startsWith("goal") -> Plan
                 r == "hub/me" || r == "progress" || r.startsWith("exercise") || r == "journal" || r == "character" ||
-                    r in setOf("body", "profile", "setup", "how", "privacy") -> Me
+                    r in setOf("body", "profile", "setup", "how", "privacy", "blocked-apps") -> Me
                 else -> null
             }
         }

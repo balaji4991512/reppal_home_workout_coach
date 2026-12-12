@@ -11,6 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Box
@@ -96,13 +97,7 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
         QuickButton("Workout", AppIcons.Dumbbell, false, Modifier.weight(1f), onWorkout)
         QuickButton("Add time", AppIcons.Plus, false, Modifier.weight(1f)) { adding = true }
     }
-    if (u.setUp) {
-        Text(
-            "Scroll apps: ${u.apps.size} · Change",
-            color = AppTheme.colors.mut, style = AppTheme.type.small,
-            modifier = Modifier.padding(top = 10.dp).clickable(role = Role.Button) { picking = true },
-        )
-    }
+    if (u.setUp) BlockedRow(u.apps.size) { picking = true }
 
     if (picking) AppPicker(vm, u.apps, onDone = { picking = false })
     if (editingPlan) PlanEditor(u.plan.orEmpty(), onSave = { vm.setPlan(it); editingPlan = false }, onDismiss = { editingPlan = false })
@@ -194,6 +189,27 @@ private fun AreaRow(s: BuildSummary) {
     }
 }
 
+/** Home's way into the blocked apps: how many, and a tap to change them. */
+@Composable
+private fun BlockedRow(count: Int, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.soft)
+            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp))
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.Lock, null, Modifier.size(18.dp), tint = c.accent)
+        }
+        Column(Modifier.padding(start = 12.dp).weight(1f)) {
+            Text("Blocked apps", color = c.fg, style = AppTheme.type.bodyStrong)
+            Small(if (count == 1) "1 app · tap to add or remove" else "$count apps · tap to add or remove")
+        }
+        Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.mut)
+    }
+}
+
 @Composable
 private fun SetupCard(u: BuildUi, onPick: () -> Unit) {
     val c = AppTheme.colors
@@ -201,7 +217,7 @@ private fun SetupCard(u: BuildUi, onPick: () -> Unit) {
     Column(Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.soft).padding(18.dp)) {
         Text("Set up the scroll guard", color = c.fg, style = AppTheme.type.bodyStrong)
         Small("Three steps. Everything stays on this phone.")
-        Step(1, "Pick your scroll apps", if (u.apps.isEmpty()) "Instagram, YouTube…" else "${u.apps.size} picked", u.apps.isNotEmpty(), onPick)
+        Step(1, "Choose apps to block", if (u.apps.isEmpty()) "Everything except calls, messages, mail and work" else "${u.apps.size} blocked", u.apps.isNotEmpty(), onPick)
         Step(2, "Allow Usage access", "To measure time in those apps", u.usageAccess) {
             val withPkg = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
             runCatching { context.startActivity(withPkg) }.onFailure { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
@@ -228,52 +244,78 @@ private fun Step(n: Int, title: String, hint: String, done: Boolean, onClick: ()
     }
 }
 
-/**
- * Picking the scroll apps: a full page that stays still (a sheet moved under the list as it scrolled), with a search
- * box. Each tick is saved at once.
- */
+/** Picking the blocked apps as a full page over Home (a sheet moved under the list as it scrolled). */
 @Composable
 private fun AppPicker(vm: BuildViewModel, picked: List<String>, onDone: () -> Unit) {
-    val c = AppTheme.colors
-    val apps = remember { vm.pickable() }
-    var chosen by remember { mutableStateOf(picked.toSet()) }
-    var query by remember { mutableStateOf("") }
-    val shown = apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDone,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
         ReadableBars()
-        Column(Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            H2("Your scroll apps", top = 8.dp)
-            Small("Time in these is scrolling. Wick shows up when they open, and blocks them when your earned time runs out.")
-            com.homeworkoutcoach.app.ui.components.Field(query, { query = it }, "Search apps", Modifier.padding(top = 12.dp))
-            LazyColumn(Modifier.weight(1f).padding(top = 8.dp)) {
-                items(shown, key = { it.pkg }) { a ->
-                    val on = a.pkg in chosen
-                    Row(
-                        Modifier.fillMaxWidth().clickable(role = Role.Checkbox) {
-                            chosen = if (on) chosen - a.pkg else chosen + a.pkg
-                            vm.setApps(chosen.toList())
-                        }.heightIn(min = 56.dp).padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(a.label, color = c.fg, style = AppTheme.type.body)
-                            if (a.suggested) Small("Often scrolled")
-                        }
-                        Box(
-                            Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
-                                .background(if (on) c.accent else c.bg)
-                                .border(androidx.compose.foundation.BorderStroke(2.dp, if (on) c.accent else c.mut), RoundedCornerShape(8.dp)),
-                            contentAlignment = Alignment.Center,
-                        ) { if (on) Text("✓", color = c.onAccent, style = AppTheme.type.bodyStrong) }
-                    }
-                }
-            }
-            PrimaryButton("Done (${chosen.size} picked)", onDone)
+        Column(Modifier.fillMaxSize().background(AppTheme.colors.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            BlockedAppsBody(vm, picked, onDone)
         }
     }
+}
+
+/** The You tab's "Blocked apps" page. */
+@Composable
+fun BlockedAppsScreen(onDone: () -> Unit, vm: BuildViewModel = viewModel(factory = Factories.Build)) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val u = ui ?: return
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) { BlockedAppsBody(vm, u.apps, onDone) }
+}
+
+/**
+ * The blocked apps: everything starts blocked except the essentials (calls, messages, mail, work, money, maps), and
+ * each app can be unblocked or blocked again. Each tick is saved at once.
+ */
+@Composable
+private fun ColumnScope.BlockedAppsBody(vm: BuildViewModel, picked: List<String>, onDone: () -> Unit) {
+    val c = AppTheme.colors
+    val apps = remember { vm.pickable() }
+    val initial = remember { if (picked.isEmpty()) vm.defaultBlocked() else picked }
+    LaunchedEffect(Unit) { if (picked.isEmpty()) vm.setApps(initial) }
+    var chosen by remember { mutableStateOf(initial.toSet()) }
+    var query by remember { mutableStateOf("") }
+    val shown = apps.filter { query.isBlank() || it.label.contains(query.trim(), ignoreCase = true) }
+    val blocked = apps.count { it.pkg in chosen }
+    H2("Blocked apps", top = 8.dp)
+    Small("Wick shows up when these open and blocks them when your earned time runs out. Calls, messages, mail, work and money apps are left open.")
+    com.homeworkoutcoach.app.ui.components.Field(query, { query = it }, "Search apps", Modifier.padding(top = 12.dp))
+    Text(
+        "Block all except essentials", color = c.accent, style = AppTheme.type.label,
+        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
+            chosen = vm.defaultBlocked().toSet()
+            vm.setApps(chosen.toList())
+        }.padding(vertical = 8.dp),
+    )
+    LazyColumn(Modifier.weight(1f)) {
+        items(shown, key = { it.pkg }) { a ->
+            val on = a.pkg in chosen
+            Row(
+                Modifier.fillMaxWidth().clickable(role = Role.Switch) {
+                    chosen = if (on) chosen - a.pkg else chosen + a.pkg
+                    vm.setApps(chosen.toList())
+                }.heightIn(min = 56.dp).padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(a.label, color = c.fg, style = AppTheme.type.body)
+                    when {
+                        a.essential -> Small("Essential")
+                        a.suggested -> Small("Often scrolled")
+                    }
+                }
+                Text(
+                    if (on) "Blocked" else "Open", color = if (on) c.onAccent else c.mut, style = AppTheme.type.label,
+                    modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(if (on) c.accent else c.accentSoft)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                )
+            }
+        }
+    }
+    PrimaryButton("Done ($blocked blocked)", onDone)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

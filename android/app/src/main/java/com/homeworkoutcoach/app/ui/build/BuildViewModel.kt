@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** An app that can be picked as scrolling. */
-data class PickableApp(val pkg: String, val label: String, val suggested: Boolean)
+data class PickableApp(val pkg: String, val label: String, val suggested: Boolean, val essential: Boolean)
 
 data class BuildUi(
     val summary: BuildSummary,
@@ -114,14 +114,20 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
         }
     }
 
-    /** The apps on the home screen, the usual scrolling ones first. */
+    /** The apps on the home screen, A to Z, each marked if it is usually scrolled or essential. */
     fun pickable(): List<PickableApp> {
         val pm = app.packageManager
-        val launchers = pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-        return launchers.map { it.activityInfo.packageName }.distinct().filter { it != app.packageName }
-            .map { PickableApp(it, runCatching { pm.getApplicationLabel(pm.getApplicationInfo(it, 0)).toString() }.getOrDefault(it), it in SUGGESTED) }
-            .sortedWith(compareByDescending<PickableApp> { it.suggested }.thenBy { it.label.lowercase() })
+        val roles = com.homeworkoutcoach.app.build.AppCatalog.roles(app)
+        return com.homeworkoutcoach.app.build.AppCatalog.launchable(app).map { (pkg, cat) ->
+            PickableApp(
+                pkg, runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg),
+                pkg in SUGGESTED, com.homeworkoutcoach.engine.EssentialApps.isEssential(pkg, cat, roles),
+            )
+        }.sortedBy { it.label.lowercase() }
     }
+
+    /** Everything except the essentials. */
+    fun defaultBlocked(): List<String> = com.homeworkoutcoach.app.build.AppCatalog.defaultBlocked(app)
 
     companion object {
         /** Instagram, YouTube, Facebook, TikTok, X, Snapchat, Reddit, Threads, Pinterest, ShareChat, Moj. */

@@ -377,6 +377,7 @@ private fun AppNavHost(
             })
         }
         composable("today-building") { com.homeworkoutcoach.app.ui.build.BuildLogScreen() }
+        composable("blocked-apps") { com.homeworkoutcoach.app.ui.build.BlockedAppsScreen(onDone = { nav.popBackStack() }) }
         composable(
             WORKOUT_PATTERN,
             arguments = listOf(androidx.navigation.navArgument("makeup") { type = androidx.navigation.NavType.LongType; defaultValue = -1L }),

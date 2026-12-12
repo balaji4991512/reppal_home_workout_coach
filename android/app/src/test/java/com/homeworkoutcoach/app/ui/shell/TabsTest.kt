@@ -33,7 +33,7 @@ class TabsTest {
         assertEquals(listOf("Focus", "Workout", "Add time"), Tab.Build.pages.map { it.label })
         assertEquals(listOf("Planner", "Habits", "Goals"), Tab.Plan.pages.map { it.label })
         assertEquals(
-            listOf("Progress", "Body", "Journal", "Character", "Profile", "Plan settings", "How it works", "Privacy"),
+            listOf("Progress", "Body", "Journal", "Character", "Blocked apps", "Profile", "Plan settings", "How it works", "Privacy"),
             Tab.Me.pages.map { it.label },
         )
     }

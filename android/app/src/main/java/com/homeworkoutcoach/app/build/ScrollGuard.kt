@@ -39,6 +39,21 @@ class ScrollGuard : AccessibilityService() {
     override fun onServiceConnected() {
         instance = this
         scope.launch { container.settings.settings.collect { apps = it.scrollApps.toSet() } }
+        androidx.core.content.ContextCompat.registerReceiver(
+            this, installs,
+            android.content.IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") },
+            androidx.core.content.ContextCompat.RECEIVER_EXPORTED,
+        )
+    }
+
+    /** A newly installed app starts blocked (unless it is essential), like everything else. */
+    private val installs = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)) return
+            val pkg = intent.data?.schemeSpecificPart ?: return
+            if (apps.isEmpty() || pkg in apps || pkg !in AppCatalog.launchable(context) || AppCatalog.isEssential(context, pkg)) return
+            scope.launch { container.settings.update { s -> s.copy(scrollApps = (s.scrollApps + pkg).distinct()) } }
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -121,6 +136,7 @@ class ScrollGuard : AccessibilityService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        runCatching { unregisterReceiver(installs) }
         scope.cancel()
         super.onDestroy()
     }
