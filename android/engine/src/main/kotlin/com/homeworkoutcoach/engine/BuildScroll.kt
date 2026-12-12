@@ -129,11 +129,13 @@ object Earn {
     fun earnedMillis(builtMinutes: Int, rules: EarnRules = EarnRules()): Long =
         builtMinutes * MINUTE * rules.earnsMinutes / rules.buildMinutes
 
-    /** Time left today: the free allowance, plus what was earned and emergency time, less what was used. Never below 0. */
-    fun balanceMillis(builtMinutes: Int, scrolledMillis: Long, emergenciesUsed: Int, rules: EarnRules = EarnRules()): Long {
-        val total = rules.freeMinutes * MINUTE + earnedMillis(builtMinutes, rules) + emergenciesUsed * rules.emergencyMinutes * MINUTE
-        return (total - scrolledMillis).coerceAtLeast(0)
-    }
+    /** Today's scroll allowance: the free minutes, plus what building earned, plus emergency time used. */
+    fun allowanceMillis(builtMinutes: Int, emergenciesUsed: Int, rules: EarnRules = EarnRules()): Long =
+        rules.freeMinutes * MINUTE + earnedMillis(builtMinutes, rules) + emergenciesUsed * rules.emergencyMinutes * MINUTE
+
+    /** Time left today: the allowance less what was used. Never below 0. */
+    fun balanceMillis(builtMinutes: Int, scrolledMillis: Long, emergenciesUsed: Int, rules: EarnRules = EarnRules()): Long =
+        (allowanceMillis(builtMinutes, emergenciesUsed, rules) - scrolledMillis).coerceAtLeast(0)
 
     /**
      * Where today's scroll time is counted from: the start of the day, or later if scroll tracking began during it

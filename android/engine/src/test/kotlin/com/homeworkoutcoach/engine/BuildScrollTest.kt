@@ -146,6 +146,14 @@ class BuildScrollTest {
     }
 
     @Test
+    fun theAllowanceIsWhatTheTimeLeftIsCountedFrom() {
+        // An hour built: 10 free + 12 earned = 22 minutes; 13 used leaves 9.
+        assertEquals(22 * 60_000L, Earn.allowanceMillis(60, 0))
+        assertEquals(9 * 60_000L, Earn.balanceMillis(60, 13 * 60_000L, 0))
+        assertEquals(24 * 60_000L, Earn.allowanceMillis(60, 1))
+    }
+
+    @Test
     fun twoEmergenciesADay() {
         assertTrue(Earn.canUseEmergency(0))
         assertTrue(Earn.canUseEmergency(1))

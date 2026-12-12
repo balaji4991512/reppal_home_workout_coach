@@ -127,29 +127,34 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
             },
             color = c.fg, style = AppTheme.type.body, modifier = Modifier.padding(top = 12.dp),
         )
-        // Build against scroll, side by side.
-        val most = maxOf(s.builtMinutes, s.scrollMinutes, 1).toFloat()
-        Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt)) {
-            Bar("Built", s.builtMinutes, s.builtMinutes / most, c.accent)
-            Text("See or change today's building ›", color = c.accent, style = AppTheme.type.small, modifier = Modifier.padding(top = 4.dp))
+        // What was built (tap to correct it), then the scroll time used out of today's allowance.
+        Row(
+            Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt).padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Built", color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.24f))
+            Text("See or change ›", color = c.accent, style = AppTheme.type.small, modifier = Modifier.weight(0.44f))
+            Text(GateActivity.minutes(s.builtMinutes), color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.32f).padding(start = 8.dp))
         }
-        Bar("Scrolled", s.scrollMinutes, s.scrollMinutes / most, c.coral)
+        val allowed = (s.allowanceMillis / 60_000L).toInt()
+        Bar("Scrolled", "${GateActivity.minutes(s.scrollMinutes)} of ${GateActivity.minutes(allowed)}", s.scrollMinutes / maxOf(allowed, 1).toFloat(), c.coral)
         Text(
-            "${GateActivity.clock(s.balanceMillis)} of scrolling left · 25 min building earns 5",
+            "${GateActivity.clock(s.balanceMillis)} left · 25 min building earns 5 more",
             color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 10.dp),
         )
     }
 }
 
 @Composable
-private fun Bar(label: String, minutes: Int, fraction: Float, color: androidx.compose.ui.graphics.Color) {
+private fun Bar(label: String, value: String, fraction: Float, color: androidx.compose.ui.graphics.Color) {
     val c = AppTheme.colors
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.28f))
-        Box(Modifier.weight(0.52f).height(10.dp).clip(RoundedCornerShape(99.dp)).background(c.bg)) {
+        Text(label, color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.24f))
+        Box(Modifier.weight(0.44f).height(10.dp).clip(RoundedCornerShape(99.dp)).background(c.bg)) {
             Box(Modifier.fillMaxWidth(fraction.coerceIn(0.02f, 1f)).height(10.dp).clip(RoundedCornerShape(99.dp)).background(color))
         }
-        Text(GateActivity.minutes(minutes), color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.2f).padding(start = 8.dp))
+        Text(value, color = c.fg, style = AppTheme.type.small, modifier = Modifier.weight(0.32f).padding(start = 8.dp))
     }
 }
 

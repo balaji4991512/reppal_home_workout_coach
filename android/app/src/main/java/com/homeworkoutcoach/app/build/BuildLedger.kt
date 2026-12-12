@@ -19,6 +19,8 @@ data class BuildSummary(
     val builtByArea: Map<String, Int>,
     val scrollMinutes: Int,
     val balanceMillis: Long,
+    /** Today's scroll allowance (free + earned + emergency), which [balanceMillis] is what is left of. */
+    val allowanceMillis: Long,
     val won: Boolean,
     val main: Streak,
     val areas: List<Pair<Area, Streak>>,
@@ -85,6 +87,7 @@ class BuildLedger(
             builtByArea = d.build,
             scrollMinutes = d.scrollMinutes,
             balanceMillis = Earn.balanceMillis(d.builtMinutes, todayScrollMillis, emergenciesUsed, rules),
+            allowanceMillis = Earn.allowanceMillis(d.builtMinutes, emergenciesUsed, rules),
             won = BuildScroll.won(d),
             main = BuildScroll.mainStreak(today, since, day),
             areas = areas.map { it to BuildScroll.areaStreak(it, today, since, day) },
