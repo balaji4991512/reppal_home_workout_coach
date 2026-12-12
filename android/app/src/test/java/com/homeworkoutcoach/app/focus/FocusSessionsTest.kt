@@ -26,6 +26,16 @@ private class FakeAlarms : FocusAlarms {
         scheduledAt = null
         cancels++
     }
+
+    var breakAt: Long? = null
+
+    override fun scheduleBreak(endMillis: Long) {
+        breakAt = endMillis
+    }
+
+    override fun cancelBreak() {
+        breakAt = null
+    }
 }
 
 class FocusSessionsTest {
@@ -196,5 +206,55 @@ class FocusSessionsTest {
         clock += 6 * min
         assertFalse(service.pause()) // it ran out first; settling will save it
         assertNull(active()!!.pausedAtMillis)
+    }
+
+    private suspend fun rest() = settings.settings.first().activeBreak
+
+    @Test
+    fun aSessionThatRanOutIsFollowedByABreakAFifthOfItsLength() = runTest {
+        service.start(25, null, "Study")
+        clock = t0 + 25 * min + 30_000
+        service.settleIfFinished()
+        val b = rest()!!
+        assertEquals(t0 + 25 * min, b.startMillis)
+        assertEquals(5, b.minutes)
+        assertEquals("Study", b.nextTag)
+        assertEquals(t0 + 30 * min, alarms.breakAt)
+    }
+
+    @Test
+    fun noBreakAfterASessionEndedEarly() = runTest {
+        service.start(25, null)
+        clock = t0 + 10 * min
+        service.stop()
+        assertNull(rest())
+        assertNull(alarms.breakAt)
+    }
+
+    @Test
+    fun theBreakEndsOnTimeOrWhenSkippedOrANewSessionStarts() = runTest {
+        service.start(25, null)
+        clock = t0 + 25 * min
+        service.settleIfFinished()
+        clock = t0 + 27 * min
+        assertFalse(service.settleBreak())
+        clock = t0 + 30 * min
+        assertTrue(service.settleBreak())
+        assertNull(rest())
+
+        service.start(25, null)
+        clock += 25 * min
+        service.settleIfFinished()
+        service.endBreak()
+        assertNull(rest())
+        assertNull(alarms.breakAt)
+
+        clock += 1
+        service.start(15, null)
+        clock += 15 * min
+        service.settleIfFinished()
+        assertEquals(3, rest()!!.minutes)
+        service.start(25, null)
+        assertNull(rest())
     }
 }

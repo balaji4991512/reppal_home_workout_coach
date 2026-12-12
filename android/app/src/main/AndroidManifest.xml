@@ -74,6 +74,7 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
+            android:noHistory="true"
             android:taskAffinity="com.homeworkoutcoach.app.gate"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
@@ -89,6 +90,7 @@
         </service>
 
         <receiver android:name=".focus.FocusAlarmReceiver" android:exported="false" />
+        <receiver android:name=".focus.BreakAlarmReceiver" android:exported="false" />
         <receiver android:name=".reminders.HabitReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.TaskReminderReceiver" android:exported="false" />
         <receiver android:name=".reminders.HabitRemindersBootReceiver" android:exported="true">

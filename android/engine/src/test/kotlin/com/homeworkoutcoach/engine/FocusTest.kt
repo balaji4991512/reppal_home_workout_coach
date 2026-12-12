@@ -216,3 +216,36 @@ class FocusTest {
         assertEquals(65, Focus.minutesByTagAndDay(all, zone)["study"]!![d])
     }
 }
+
+class FocusBreakTest {
+    private val min = FocusRun.MINUTE_MS
+    private val start = 1_000_000L * 60
+
+    @Test
+    fun aBreakIsAFifthOfTheSession() {
+        org.junit.Assert.assertEquals(5, Focus.breakMinutes(25))
+        org.junit.Assert.assertEquals(9, Focus.breakMinutes(45))
+        org.junit.Assert.assertEquals(12, Focus.breakMinutes(60))
+        org.junit.Assert.assertEquals(3, Focus.breakMinutes(15))
+        org.junit.Assert.assertEquals(1, Focus.breakMinutes(1))
+    }
+
+    @Test
+    fun theBreakStartsWhenTheSessionRanOut() {
+        val run = FocusRun(start, 25, tag = "Study")
+        val b = Focus.breakAfter(run, start + 26 * min)!!
+        org.junit.Assert.assertEquals(start + 25 * min, b.startMillis)
+        org.junit.Assert.assertEquals(5, b.minutes)
+        org.junit.Assert.assertEquals(25, b.nextMinutes)
+        org.junit.Assert.assertEquals("Study", b.nextTag)
+        org.junit.Assert.assertEquals(4 * min, Focus.breakLeftMillis(b, start + 26 * min))
+    }
+
+    @Test
+    fun noBreakForASessionEndedEarlyOrNoticedTooLate() {
+        val run = FocusRun(start, 25)
+        org.junit.Assert.assertNull(Focus.breakAfter(run, start + 10 * min))
+        org.junit.Assert.assertNull(Focus.breakAfter(run, start + 30 * min))
+        org.junit.Assert.assertNull(Focus.breakAfter(Focus.pause(run, start + 5 * min), start + 40 * min))
+    }
+}

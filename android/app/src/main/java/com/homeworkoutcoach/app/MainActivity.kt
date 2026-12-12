@@ -104,6 +104,11 @@ class MainActivity : ComponentActivity() {
                     },
                     onPrivacy = { privacy = true },
                 )
+                // The first open of each day starts with one line.
+                s.quoteEpochDay != java.time.LocalDate.now().toEpochDay() -> {
+                    val today = java.time.LocalDate.now()
+                    com.homeworkoutcoach.app.ui.quote.DailyQuoteScreen(today) { vm.quoteSeen(today.toEpochDay()) }
+                }
                 else -> AppShell(
                     appName, s, account, vm::setTheme, vm::setListenForWick,
                     onSignIn = { signingIn = true },

@@ -50,6 +50,10 @@ which app opens. Both are granted in Android settings, and nothing leaves the ph
   streaks, and the way to start building (focus, workout, add time). The other tools stay, reached from there.
 - Publishing (name, store rules, signing) waits until the app works.
 
+## The morning line
+The first time Wick opens each day it shows one short line (written for Wick, not quoted from anyone), the date and
+"Let's build". The same line all day; the next day the next one. A short video may take its place later.
+
 ## Open questions (next)
 - What the main screen shows, and how the streaks look.
 - Which of today's tools stay as they are (workout coach, focus timer, journal, planner, habits) and how each feeds

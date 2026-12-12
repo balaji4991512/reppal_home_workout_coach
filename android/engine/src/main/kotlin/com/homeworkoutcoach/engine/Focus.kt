@@ -104,6 +104,21 @@ object Focus {
         return FocusSession(id, run.startMillis, run.plannedMinutes, spent, finished, run.taskTitle, run.tag)
     }
 
+    /** The break after a session: a fifth of its length, rounded (25 minutes earn 5), at least 1 minute. */
+    fun breakMinutes(plannedMinutes: Int): Int = Math.round(plannedMinutes / 5.0).toInt().coerceAtLeast(1)
+
+    /**
+     * The break that follows [run] once it has run out: it starts when the session ended, so one noticed late is
+     * shorter. Null when [run] was ended early, or the break is already over at [now].
+     */
+    fun breakAfter(run: FocusRun, now: Long): FocusBreak? {
+        if (!isFinished(run, now)) return null
+        val b = FocusBreak(run.endMillis, breakMinutes(run.plannedMinutes), run.plannedMinutes, run.tag)
+        return b.takeIf { now < it.endMillis }
+    }
+
+    fun breakLeftMillis(b: FocusBreak, now: Long): Long = (b.endMillis - now).coerceAtLeast(0)
+
     /** A typed tag tidied up: spaces squeezed, cut to [MAX_TAG] characters; null if nothing is left. */
     fun cleanTag(raw: String?): String? =
         raw?.trim()?.replace(Regex("\\s+"), " ")?.take(MAX_TAG)?.trim()?.takeIf { it.isNotEmpty() }
@@ -152,4 +167,9 @@ object Focus {
 
     /** The latest [n] sessions, newest first. */
     fun recent(sessions: List<FocusSession>, n: Int): List<FocusSession> = sessions.sortedByDescending { it.startMillis }.take(n)
+}
+
+/** A break after a focus session; [nextMinutes] and [nextTag] are offered for the session after it. */
+data class FocusBreak(val startMillis: Long, val minutes: Int, val nextMinutes: Int, val nextTag: String? = null) {
+    val endMillis: Long get() = startMillis + minutes * FocusRun.MINUTE_MS
 }

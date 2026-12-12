@@ -1,5 +1,6 @@
 package com.homeworkoutcoach.app.focus
 
+import com.homeworkoutcoach.app.data.ActiveBreak
 import com.homeworkoutcoach.app.data.ActiveFocus
 import com.homeworkoutcoach.app.data.FocusRepository
 import com.homeworkoutcoach.app.data.SettingsRepository
@@ -13,6 +14,11 @@ interface FocusAlarms {
     fun schedule(startMillis: Long, endMillis: Long)
 
     fun cancel()
+
+    /** The alarm at the end of a break. */
+    fun scheduleBreak(endMillis: Long) = Unit
+
+    fun cancelBreak() = Unit
 }
 
 /**
@@ -32,6 +38,7 @@ class FocusSessions(
     suspend fun start(minutes: Int, taskTitle: String?, tag: String? = null): Boolean {
         if (Focus.problem(minutes) != null) return false
         if (settings.settings.first().activeFocus != null) return false
+        endBreak()
         val known = Focus.tags(sessions.sessions().first())
         val run = ActiveFocus(now(), minutes, taskTitle?.trim()?.takeIf { it.isNotEmpty() }, Focus.tagFor(tag, known))
         settings.update { it.copy(activeFocus = run) }
@@ -73,9 +80,27 @@ class FocusSessions(
         if (requireFinished && !Focus.isFinished(run.toRun(), at)) return null
         val session = Focus.finish(run.toRun(), at, idOf(run))
         session?.let { sessions.save(it) }
-        settings.update { if (it.activeFocus == run) it.copy(activeFocus = null) else it }
+        // A session that ran its full length is followed by a break (a fifth of it), timed from when it ended.
+        val rest = Focus.breakAfter(run.toRun(), at)?.let(ActiveBreak::of)
+        settings.update { if (it.activeFocus == run) it.copy(activeFocus = null, activeBreak = rest ?: it.activeBreak) else it }
         alarms.cancel()
+        rest?.let { alarms.scheduleBreak(it.toBreak().endMillis) }
         return session
+    }
+
+    /** Ends the break now (skipped, or over). */
+    suspend fun endBreak() {
+        if (settings.settings.first().activeBreak == null) return
+        settings.update { it.copy(activeBreak = null) }
+        alarms.cancelBreak()
+    }
+
+    /** Clears a break whose time is up. Returns true if one was. */
+    suspend fun settleBreak(): Boolean {
+        val b = settings.settings.first().activeBreak ?: return false
+        if (now() < b.toBreak().endMillis) return false
+        endBreak()
+        return true
     }
 
     companion object {

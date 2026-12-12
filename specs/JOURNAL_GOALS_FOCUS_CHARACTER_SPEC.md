@@ -37,6 +37,11 @@ A goal has a title, a kind, a target, a start day and an end day.
   alarm) moves back by the pause. End session works paused or not; time focused so far is kept. A paused session never
   runs out, and the screen is allowed to sleep while paused. The pause is kept with the running timer in settings, so it
   survives the app being closed.
+- **Break.** A session that runs its full length is followed by a break, a fifth of its length (25 minutes give 5,
+  45 give 9, 60 give 12), timed from when the session ended. It starts by itself with "Skip the break"; ending a session
+  early gives none. At its end the phone chimes (a "Break over" notification when the Focus screen is not on show), and
+  the screen offers the next session of the same length and tag. The break is kept in settings like the timer; one
+  found long over on opening the app is simply cleared. Starting a session ends any break.
 - The timer runs from an end time, so it keeps counting with the screen off or the app closed. When it ends the phone
   plays its notification sound and vibrates: with a notification ("Focus session finished") when the Focus screen is not
   on show, or just the sound and a buzz when it is. The sound plays on the alarm volume, so it is heard with the phone on

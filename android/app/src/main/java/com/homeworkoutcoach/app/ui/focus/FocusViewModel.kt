@@ -38,6 +38,14 @@ class FocusViewModel(
     private val _finished = MutableStateFlow<FocusSession?>(null)
     val finished: StateFlow<FocusSession?> = _finished
 
+    /** The break after a finished session, while it runs. */
+    val rest: StateFlow<com.homeworkoutcoach.app.data.ActiveBreak?> =
+        settings.settings.map { it.activeBreak }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The break that just ended, so the screen can offer the next session; cleared on starting or dismissing. */
+    private val _breakOver = MutableStateFlow<com.homeworkoutcoach.app.data.ActiveBreak?>(null)
+    val breakOver: StateFlow<com.homeworkoutcoach.app.data.ActiveBreak?> = _breakOver
+
     /** The day whose sessions are listed; null means today, so a screen left open past midnight moves on. */
     private val selected = MutableStateFlow<LocalDate?>(null)
     private val today = clock
@@ -70,12 +78,17 @@ class FocusViewModel(
 
     init {
         // A session may have run out while the app was closed.
-        viewModelScope.launch { service.settleIfFinished()?.let { _finished.value = it } }
+        viewModelScope.launch {
+            service.settleIfFinished()?.let { _finished.value = it }
+            service.settleBreak()
+        }
+        watchBreaks()
     }
 
     fun start(minutes: Int, taskTitle: String?, tag: String? = null) {
         viewModelScope.launch {
             _finished.value = null
+            _breakOver.value = null
             service.start(minutes, taskTitle, tag)
         }
     }
@@ -116,6 +129,38 @@ class FocusViewModel(
             val saved = service.settleIfFinished() ?: sessions.sessions().first().firstOrNull { it.id == "focus-$startMillis" }
             if (saved != null) _finished.value = saved
         }
+    }
+
+    /** Ends the break early. */
+    fun skipBreak() {
+        viewModelScope.launch {
+            val b = rest.value
+            service.endBreak()
+            _breakOver.value = b
+        }
+    }
+
+    /** The break's countdown reached zero on screen. (The alarm may clear it first; either way [watchBreaks] sees it end.) */
+    fun breakDone() {
+        viewModelScope.launch { service.settleBreak() }
+    }
+
+    /** A break that ran its time (cleared here or by its alarm) offers the next session; a skipped one does too. */
+    private fun watchBreaks() {
+        viewModelScope.launch {
+            var last: com.homeworkoutcoach.app.data.ActiveBreak? = null
+            rest.collect { now ->
+                val ended = last
+                val since = ended?.let { System.currentTimeMillis() - it.toBreak().endMillis }
+                // Only a break that ended just now; one found long over on opening the app offers nothing.
+                if (now == null && since != null && since in 0..10 * 60_000L) _breakOver.value = ended
+                last = now
+            }
+        }
+    }
+
+    fun dismissBreakOver() {
+        _breakOver.value = null
     }
 
     fun dismissFinished() {

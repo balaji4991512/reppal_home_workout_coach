@@ -162,6 +162,9 @@ class PlanActions(
 
     suspend fun setTheme(mode: ThemeMode) = settings.update { it.copy(theme = mode) }
 
+    /** The morning line was seen on [epochDay]; it shows again tomorrow. */
+    suspend fun quoteSeen(epochDay: Long) = settings.update { it.copy(quoteEpochDay = epochDay) }
+
     suspend fun setListenForWick(on: Boolean) = settings.update { it.copy(listenForWick = on) }
 
     suspend fun storeStates(states: Map<String, ExerciseState>) {

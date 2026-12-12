@@ -30,6 +30,16 @@ data class ActiveFocus(
     }
 }
 
+/** The break after a focus session, while it runs. Kept in the settings like the timer. */
+@Serializable
+data class ActiveBreak(val startMillis: Long, val minutes: Int, val nextMinutes: Int, val nextTag: String? = null) {
+    fun toBreak() = com.homeworkoutcoach.engine.FocusBreak(startMillis, minutes, nextMinutes, nextTag)
+
+    companion object {
+        fun of(b: com.homeworkoutcoach.engine.FocusBreak) = ActiveBreak(b.startMillis, b.minutes, b.nextMinutes, b.nextTag)
+    }
+}
+
 /** The quality picked for the week that starts on [weekStartEpochDay] (a Monday). A new week goes back to the suggestion. */
 @Serializable
 data class CharacterFocus(val weekStartEpochDay: Long, val quality: String)
@@ -87,6 +97,10 @@ data class UserSettings(
     /** The day [emergenciesUsed] counts for (epoch day). */
     val emergencyEpochDay: Long? = null,
     val emergenciesUsed: Int = 0,
+    /** The break after a finished focus session, while it runs. */
+    val activeBreak: ActiveBreak? = null,
+    /** The day (epoch day) the morning line was last shown; it shows on the first open of each day. */
+    val quoteEpochDay: Long? = null,
 ) {
     fun equipment(): Equipment = Equipment(bench, dumbbellsKg.toSet())
 

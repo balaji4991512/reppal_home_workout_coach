@@ -99,6 +99,8 @@ import com.homeworkoutcoach.engine.FocusRun
 fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val finished by vm.finished.collectAsStateWithLifecycle()
+    val rest by vm.rest.collectAsStateWithLifecycle()
+    val breakOver by vm.breakOver.collectAsStateWithLifecycle()
     val s = ui ?: return
     val c = AppTheme.colors
     val context = LocalContext.current
@@ -177,6 +179,23 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
         }
     }
 
+    // The break counts down on screen too; at the end it chimes and offers the next session.
+    LaunchedEffect(rest, lifecycle) {
+        val b = rest?.toBreak() ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                if (now >= b.endMillis) {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    com.homeworkoutcoach.app.reminders.Chime.play(context)
+                    vm.breakDone()
+                    break
+                }
+                kotlinx.coroutines.delay(250)
+            }
+        }
+    }
+
     editing?.let { row ->
         ModalBottomSheet(onDismissRequest = { editing = null }, containerColor = c.bg) {
             var name by remember(row.id) { mutableStateOf(row.tag) }
@@ -232,7 +251,39 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                     Modifier.padding(top = 10.dp), color = c.mut, style = AppTheme.type.small, textAlign = TextAlign.Center,
                 )
             }
+        } else if (rest != null) {
+            val b = rest!!.toBreak()
+            val left = Focus.breakLeftMillis(b, now)
+            Hero(Modifier.padding(top = 16.dp)) {
+                Pill("Session done. Break time")
+                Dial((left.toFloat() / (b.minutes * 60_000f)).coerceIn(0f, 1f), 240.dp, 16.dp, Modifier.padding(top = 20.dp)) {
+                    Text(
+                        Focus.format(left), color = c.fg, textAlign = TextAlign.Center,
+                        style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
+                    )
+                    Small("of ${b.minutes} min break", color = c.mut)
+                }
+                Text(
+                    "Stand up, stretch, drink some water, look out of a window.",
+                    Modifier.padding(top = 16.dp), color = c.fg, style = AppTheme.type.body, textAlign = TextAlign.Center,
+                )
+                SoftButton("Skip the break", vm::skipBreak, Modifier.padding(top = 16.dp))
+            }
         } else {
+            breakOver?.let { b ->
+                Column(
+                    Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.accentSoft).padding(16.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Body("Break over. Ready for the next one?", strong = true, modifier = Modifier.weight(1f))
+                        Chip("Later", false, vm::dismissBreakOver, small = true)
+                    }
+                    AccentButton(
+                        "Start ${b.nextMinutes} ${if (b.nextMinutes == 1) "minute" else "minutes"}" + (b.nextTag?.let { " of $it" } ?: ""),
+                        { vm.start(b.nextMinutes, null, b.nextTag) }, Modifier.padding(top = 12.dp), icon = AppIcons.Timer,
+                    )
+                }
+            }
             finished?.let { f ->
                 Row(
                     Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.tintMint).padding(16.dp),
