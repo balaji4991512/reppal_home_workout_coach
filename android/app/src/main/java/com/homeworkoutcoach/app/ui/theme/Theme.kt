@@ -16,7 +16,10 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.homeworkoutcoach.app.data.ThemeMode
 
-/** Warm cream and white cards, with ink for controls and one indigo accent for progress. */
+/**
+ * Violet Calm: soft lavender pages and white cards, violet for building (and for controls), slate for scrolling. No
+ * red alarms; green only for done.
+ */
 @Immutable
 data class Tokens(
     val bg: Color,
@@ -31,32 +34,37 @@ data class Tokens(
     val bad: Color,
     val soft: Color,
     val scrim: Color,
-    /** The one colour accent: progress rings and bars. */
+    /** Building's colour: progress rings, bars and the main buttons. */
     val accent: Color,
     val accentSoft: Color,
     /** Text and icons on [accent]. */
     val onAccent: Color,
-    /** A warm second colour that goes with [accent] in sweeps, and soft tints for cards (peach, mint, rose). */
+    /** A lighter violet that goes with [accent] in sweeps, and soft tints for cards. */
     val coral: Color,
     val tintPeach: Color,
     val tintMint: Color,
     val tintRose: Color,
+    /** Scrolling's colour: kept neutral, so scrolling is measured, not demonised. */
+    val scroll: Color,
+    val scrollSoft: Color,
 )
 
 val LightTokens = Tokens(
-    bg = Color(0xFFFCF7EE), fg = Color(0xFF16150F), mut = Color(0xFF6E685B), bd = Color(0xFFEBE2D0),
-    acc = Color(0xFF16150F), on = Color(0xFFFFFFFF), accs = Color(0xFFF3ECDC), ok = Color(0xFF157A55),
-    oks = Color(0xFFE6F3EA), bad = Color(0xFFC4372C), soft = Color(0xFFFFFFFF), scrim = Color(0x66000000),
-    accent = Color(0xFF5B50E6), accentSoft = Color(0xFFE9E6FB), onAccent = Color(0xFFFFFFFF),
-    coral = Color(0xFFF0735A), tintPeach = Color(0xFFFDE8D8), tintMint = Color(0xFFDDF3E6), tintRose = Color(0xFFFBE0E8),
+    bg = Color(0xFFF8F6FF), fg = Color(0xFF1E1B2E), mut = Color(0xFF6B6782), bd = Color(0xFFE7E1F7),
+    acc = Color(0xFF7C4DDB), on = Color(0xFFFFFFFF), accs = Color(0xFFEEE9FF), ok = Color(0xFF22C55E),
+    oks = Color(0xFFDCFCE7), bad = Color(0xFFD94B57), soft = Color(0xFFFFFFFF), scrim = Color(0x661E1B2E),
+    accent = Color(0xFF7C4DDB), accentSoft = Color(0xFFEEE9FF), onAccent = Color(0xFFFFFFFF),
+    coral = Color(0xFF9B7DE6), tintPeach = Color(0xFFF3EDFF), tintMint = Color(0xFFECE7FD), tintRose = Color(0xFFF6F0FF),
+    scroll = Color(0xFF475569), scrollSoft = Color(0xFFE2E8F0),
 )
 
 val DarkTokens = Tokens(
-    bg = Color(0xFF0F0F10), fg = Color(0xFFF2F2F0), mut = Color(0xFF9A9A96), bd = Color(0xFF2A2A2C),
-    acc = Color(0xFFF2F2F0), on = Color(0xFF0F0F10), accs = Color(0xFF1C1C1E), ok = Color(0xFF4CC79A),
-    oks = Color(0xFF14291F), bad = Color(0xFFFF8A7D), soft = Color(0xFF1A1A1C), scrim = Color(0x99000000),
-    accent = Color(0xFF9C94FF), accentSoft = Color(0xFF26234D), onAccent = Color(0xFF0F0F10),
-    coral = Color(0xFFFF9A85), tintPeach = Color(0xFF3A2A22), tintMint = Color(0xFF1E3328), tintRose = Color(0xFF3A222B),
+    bg = Color(0xFF14111F), fg = Color(0xFFF3F0FA), mut = Color(0xFFA39DB8), bd = Color(0xFF2E2842),
+    acc = Color(0xFF8B6CE0), on = Color(0xFFFFFFFF), accs = Color(0xFF241E36), ok = Color(0xFF4ADE80),
+    oks = Color(0xFF14291F), bad = Color(0xFFFF8A8A), soft = Color(0xFF1D1830), scrim = Color(0x99000000),
+    accent = Color(0xFF8B6CE0), accentSoft = Color(0xFF2A2247), onAccent = Color(0xFFFFFFFF),
+    coral = Color(0xFFBFA5E8), tintPeach = Color(0xFF251E38), tintMint = Color(0xFF221D36), tintRose = Color(0xFF2A2040),
+    scroll = Color(0xFF94A3B8), scrollSoft = Color(0xFF2A3140),
 )
 
 /** Type scale from the prototype: h1 30, h2 17, body 16, muted 14. Numbers use tabular figures. */

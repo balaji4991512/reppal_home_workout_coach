@@ -113,7 +113,7 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
         Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.accentSoft).padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🔥", fontSize = 40.sp)
+            Flame(52.dp)
             Column(Modifier.padding(start = 12.dp)) {
                 Text("${s.main.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 44.sp, lineHeight = 46.sp))
                 Small(if (s.main.days == 1) "day building more than scrolling" else "days building more than scrolling")
@@ -155,7 +155,7 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
         Box(Modifier.padding(top = 12.dp).fillMaxWidth().height(10.dp).clip(RoundedCornerShape(99.dp)).background(c.bg)) {
             Box(
                 Modifier.fillMaxWidth((s.scrollMinutes / maxOf(allowed, 1).toFloat()).coerceIn(0.02f, 1f)).height(10.dp)
-                    .clip(RoundedCornerShape(99.dp)).background(c.coral),
+                    .clip(RoundedCornerShape(99.dp)).background(c.scroll),
             )
         }
         Text(
@@ -466,7 +466,7 @@ fun WeekReviewCard(vm: BuildViewModel = viewModel(factory = Factories.Build)) {
             w.days.forEachIndexed { i, d ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Row(Modifier.height(70.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        listOf((d?.builtMinutes ?: 0) to c.accent, (d?.scrollMinutes ?: 0) to c.coral).forEach { (m, col) ->
+                        listOf((d?.builtMinutes ?: 0) to c.accent, (d?.scrollMinutes ?: 0) to c.scroll).forEach { (m, col) ->
                             Box(
                                 Modifier.width(9.dp).height((70f * m / most).coerceAtLeast(if (d == null) 0f else 2f).dp)
                                     .clip(RoundedCornerShape(99.dp)).background(if (d == null) c.bg else col),

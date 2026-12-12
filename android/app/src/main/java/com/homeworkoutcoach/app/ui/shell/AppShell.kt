@@ -267,7 +267,14 @@ private fun AppNavHost(
     me: @Composable () -> Unit,
 ) {
     NavHost(nav, startDestination = if (started) Dest.Today.route else Dest.Setup.route) {
-        composable(Tab.Build.root) { HubScreen(Tab.Build, started, onOpen) }
+        composable(Tab.Build.root) {
+            com.homeworkoutcoach.app.ui.build.BuildScreen(
+                onFocusStarted = { go(Dest.Focus) },
+                onWorkout = { go(Dest.Workout) },
+                onSetup = { go(Dest.Setup) },
+                onBuilding = { onOpen("today-building") },
+            )
+        }
         composable(Tab.Me.root) { me() }
         composable(Dest.Week.route) {
             WeekScreen(

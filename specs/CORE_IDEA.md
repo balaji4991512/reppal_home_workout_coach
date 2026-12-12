@@ -87,6 +87,17 @@ building": none, Fit, Study or Work). Its minutes each day then count as buildin
 under that tag. A habit that already counts a focus tag's time cannot also count as building (the minutes would be
 counted twice).
 
+## Look: Violet Calm
+Soft lavender pages (#F8F6FF) and white cards; violet for building and the main controls (#7C4DDB, lavender #9B7DE6,
+lilac #BFA5E8, container #EEE9FF); slate for scrolling (#475569, mist #94A3B8, cloud #E2E8F0), so scrolling is
+measured, not demonised; green (#22C55E) only for done. Dark: deep violet-black (#14111F) with the same roles. Wick's
+flame is a soft violet drop. Fonts to come: Urbanist for headings, Nunito for text.
+
+**Build tab:** a ring of today's building (filled by building's share of the day; over half is winning) with the
+flame and "1h 20m built today"; "Start a focus session" with 15/25/45/60 and Fit/Study/Work chips and one Start
+button; today's workout card; Add time chips (+15, +30, +60) for the chosen area; and "See or change today's
+building".
+
 ## Weekly review
 Monday to Sunday: minutes built and scrolled each day, the week's totals, how many days were won, and the change in
 scrolling against the week before ("12 minutes a day less than last week"). Days before tracking began are left out.
