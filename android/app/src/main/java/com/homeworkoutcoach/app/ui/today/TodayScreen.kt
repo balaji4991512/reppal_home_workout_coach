@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -55,20 +56,36 @@ import com.homeworkoutcoach.app.ui.theme.AppIcons
 import com.homeworkoutcoach.app.ui.theme.AppTheme
 import com.homeworkoutcoach.engine.HabitKind
 
-/** The home screen: today's workout, the routines for now, the habits due and the tasks. Nothing is flagged red. */
+/**
+ * Home: one screen, no scrolling needed. The date and greeting, then the day's building against scrolling, the streaks
+ * and the ways to build (see BuildSection). What is due today lives on the Plan tab ([DueToday]).
+ */
 @Composable
 fun TodayScreen(
     onStartWorkout: () -> Unit,
+    onFocus: () -> Unit,
+    vm: TodayViewModel = viewModel(factory = Factories.Today),
+) {
+    val ui by vm.ui.collectAsStateWithLifecycle()
+    val s = ui ?: return
+    Page {
+        Small(s.date)
+        H1(s.greeting, Modifier.padding(top = 4.dp))
+        com.homeworkoutcoach.app.ui.build.BuildSection(onFocus = onFocus, onWorkout = onStartWorkout)
+    }
+}
+
+/** What is due today, at the top of Plan: the workout, the habits due, the tasks and the journal. Nothing is flagged red. */
+@Composable
+fun ColumnScope.DueToday(
+    onStartWorkout: () -> Unit,
     onSetup: () -> Unit,
-    onRunRoutine: (String) -> Unit,
-    onRoutines: () -> Unit,
     onOpenHabit: (String) -> Unit,
     onHabits: () -> Unit,
     onAddHabit: () -> Unit,
     onOpenTask: (String) -> Unit,
     onPlanner: () -> Unit,
     onJournal: () -> Unit,
-    onFocus: () -> Unit = {},
     vm: TodayViewModel = viewModel(factory = Factories.Today),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -77,106 +94,67 @@ fun TodayScreen(
     // The habit whose amount box is open.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
 
-    Page {
-        Small(s.date)
-        H1(s.greeting, Modifier.padding(top = 4.dp))
-        com.homeworkoutcoach.app.ui.build.BuildSection(onFocus = onFocus, onWorkout = onStartWorkout)
-        if (s.total > 0) ProgressCard(s.done, s.total) else Muted(s.summary, Modifier.padding(top = 4.dp))
+    H2("Due today", top = 20.dp)
+    if (s.total > 0) ProgressCard(s.done, s.total) else Muted(s.summary, Modifier.padding(top = 4.dp))
 
-        Section("Workout", null, {})
-        WorkoutCard(s.workout, onStartWorkout, onSetup)
+    Section("Workout", null, {})
+    WorkoutCard(s.workout, onStartWorkout, onSetup)
 
-        if (s.routines.isNotEmpty()) {
-            Section("Routines", "All routines", onRoutines)
-            s.routines.forEachIndexed { i, r -> RoutineCard(r, i) { onRunRoutine(r.id) } }
-        }
-
-        if (s.habits.isNotEmpty()) {
-            Section("Habits", "All habits", onHabits)
-            if (s.habits.none { it.done }) TickHint(Modifier.padding(top = 10.dp))
-            s.habits.forEachIndexed { i, row ->
-                HabitRow(
-                    row = row,
-                    dueToday = true,
-                    expanded = open == row.id,
-                    onBadge = {
-                        if (row.kind == HabitKind.DONE) vm.recordHabit(row, if (row.done) 0 else 1)
-                        else open = if (open == row.id) null else row.id
-                    },
-                    onOpen = { onOpenHabit(row.id) },
-                    onSet = { vm.recordHabit(row, it) },
-                    card = true,
-                    enter = i,
-                )
-            }
-        } else if (!s.hasHabits) {
-            Section("Habits", null, {})
-            Muted("Track the things you want to do every day or every week.")
-            Chip("Add a habit", false, onAddHabit, small = true)
-        }
-
-        Section("Tasks", "Planner", onPlanner)
-        if (s.tasks.tasks.isEmpty() && s.tasks.carriedOver.isEmpty()) {
-            Muted("Nothing planned for today.")
-            Chip("Add a task", false, onPlanner, small = true)
-        } else {
-            s.tasks.tasks.forEachIndexed { i, row ->
-                key(row.id) { TaskCard(row, onTick = { vm.toggleTask(row.id) }, onOpen = { onOpenTask(row.id) }, onTomorrow = { vm.moveToTomorrow(row.id) }, enter = i) }
-            }
-            CarriedOverCard(
-                s.tasks.carriedOver,
-                onTick = vm::toggleTask, onOpen = onOpenTask, onToday = vm::moveToToday, onTomorrow = vm::moveToTomorrow, onDelete = vm::deleteTask,
+    if (s.habits.isNotEmpty()) {
+        Section("Habits", "All habits", onHabits)
+        if (s.habits.none { it.done }) TickHint(Modifier.padding(top = 10.dp))
+        s.habits.forEachIndexed { i, row ->
+            HabitRow(
+                row = row,
+                dueToday = true,
+                expanded = open == row.id,
+                onBadge = {
+                    if (row.kind == HabitKind.DONE) vm.recordHabit(row, if (row.done) 0 else 1)
+                    else open = if (open == row.id) null else row.id
+                },
+                onOpen = { onOpenHabit(row.id) },
+                onSet = { vm.recordHabit(row, it) },
+                card = true,
+                enter = i,
             )
         }
-
-        Section("Journal", null, {})
-        Row(
-            Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
-                .clickable(role = Role.Button, onClick = onJournal).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(if (s.journalWritten) c.tintMint else c.tintRose), contentAlignment = Alignment.Center) {
-                Icon(if (s.journalWritten) AppIcons.Check else AppIcons.Pen, null, Modifier.size(22.dp), tint = if (s.journalWritten) c.ok else c.fg)
-            }
-            Column(Modifier.weight(1f)) {
-                Body(if (s.journalWritten) "Written today" else "Write two lines about today", strong = true)
-                Small(if (s.journalWritten) "Tap to read or change it." else "One win, and one thing to do better.")
-            }
-            Icon(AppIcons.Forward, null, Modifier.size(18.dp), tint = c.mut)
-        }
+    } else if (!s.hasHabits) {
+        Section("Habits", null, {})
+        Muted("Track the things you want to do every day or every week.")
+        Chip("Add a habit", false, onAddHabit, small = true)
     }
-}
 
-/** A routine for now as a card: a tinted icon, its steps, and Done or Start. */
-@Composable
-private fun RoutineCard(r: RoutineRowUi, index: Int, onRun: () -> Unit) {
-    val c = AppTheme.colors
+    Section("Tasks", "Planner", onPlanner)
+    if (s.tasks.tasks.isEmpty() && s.tasks.carriedOver.isEmpty()) {
+        Muted("Nothing planned for today.")
+        Chip("Add a task", false, onPlanner, small = true)
+    } else {
+        s.tasks.tasks.forEachIndexed { i, row ->
+            key(row.id) { TaskCard(row, onTick = { vm.toggleTask(row.id) }, onOpen = { onOpenTask(row.id) }, onTomorrow = { vm.moveToTomorrow(row.id) }, enter = i) }
+        }
+        CarriedOverCard(
+            s.tasks.carriedOver,
+            onTick = vm::toggleTask, onOpen = onOpenTask, onToday = vm::moveToToday, onTomorrow = vm::moveToTomorrow, onDelete = vm::deleteTask,
+        )
+    }
+
+    Section("Journal", null, {})
     Row(
-        Modifier.fadeLiftIn(index * 60).padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
-            .clickable(enabled = r.canRun, role = Role.Button, onClick = onRun).padding(14.dp),
+        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
+            .clickable(role = Role.Button, onClick = onJournal).padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(if (r.doneToday) c.tintMint else c.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(if (r.doneToday) AppIcons.Check else AppIcons.Routine, null, Modifier.size(22.dp), tint = if (r.doneToday) c.ok else c.accent)
+        Box(Modifier.size(44.dp).clip(CircleShape).background(if (s.journalWritten) c.tintMint else c.tintRose), contentAlignment = Alignment.Center) {
+            Icon(if (s.journalWritten) AppIcons.Check else AppIcons.Pen, null, Modifier.size(22.dp), tint = if (s.journalWritten) c.ok else c.fg)
         }
         Column(Modifier.weight(1f)) {
-            Body(r.name, strong = true)
-            Small(if (r.canRun) r.steps else "Add steps to run it")
+            Body(if (s.journalWritten) "Written today" else "Write two lines about today", strong = true)
+            Small(if (s.journalWritten) "Tap to read or change it." else "One win, and one thing to do better.")
         }
-        if (r.doneToday) {
-            Text(
-                "Done", color = c.ok, style = AppTheme.type.label,
-                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(c.tintMint).padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        } else if (r.canRun) {
-            Text(
-                "Start", color = c.onAccent, style = AppTheme.type.label,
-                modifier = Modifier.clip(RoundedCornerShape(99.dp)).background(c.accent).padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
+        Icon(AppIcons.Forward, null, Modifier.size(18.dp), tint = c.mut)
     }
+    H2("Your plans", top = 28.dp)
 }
 
 /** How far today is: a ring with the count, the percentage, and a gentle line. */

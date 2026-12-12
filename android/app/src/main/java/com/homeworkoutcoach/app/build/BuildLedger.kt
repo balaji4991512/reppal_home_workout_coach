@@ -50,6 +50,8 @@ class BuildLedger(
         todayScrollMillis: Long,
         workoutWeekdays: Set<Int>,
         planStart: LocalDate?,
+        /** Minutes logged on timed habits that count as building: (area id, day, minutes). */
+        habitMinutes: List<Triple<String, LocalDate, Int>> = emptyList(),
     ): (LocalDate) -> BuildDay {
         val build = mutableMapOf<LocalDate, MutableMap<String, Int>>()
         fun add(date: LocalDate, area: String, minutes: Int) {
@@ -61,6 +63,7 @@ class BuildLedger(
         if (fit != null) workouts.forEach { add(dayOf(it.dateMillis), fit, it.durationMinutes ?: OLD_WORKOUT_MINUTES) }
         focus.forEach { s -> areaForTag(s.tag)?.let { add(dayOf(s.startMillis), it.id, s.actualMinutes) } }
         entries.forEach { add(LocalDate.ofEpochDay(it.epochDay), it.areaId, it.minutes) }
+        habitMinutes.forEach { (area, date, minutes) -> if (minutes > 0) add(date, area, minutes) }
         return { date ->
             val scroll = if (date == today) (todayScrollMillis / 60_000L).toInt() else scrollDays[date.toEpochDay()] ?: 0
             BuildDay(

@@ -356,6 +356,8 @@ data class HabitDraft(
     val reminders: List<java.time.LocalTime> = emptyList(),
     /** The focus tag whose time counts for this habit; null for none. Only for a time or done/not done habit. */
     val focusTag: String? = null,
+    /** The building area its minutes count for; null for none. Only for a time habit without a focus tag. */
+    val buildArea: String? = null,
 ) {
     /** The target as a number, or null if what was typed is not valid for [kind]. */
     val target: Int?
@@ -369,6 +371,7 @@ data class HabitDraft(
     fun withKind(k: HabitKind): HabitDraft = copy(
         kind = k,
         focusTag = focusTag.takeIf { k != HabitKind.COUNT },
+        buildArea = buildArea.takeIf { k == HabitKind.TIME },
         targetText = when (k) {
             HabitKind.DONE -> "1"
             HabitKind.COUNT -> if (kind == HabitKind.COUNT) targetText else "8"
@@ -397,6 +400,7 @@ data class HabitDraft(
             Habit(
                 id ?: newId, name.trim(), kind, checkNotNull(target), schedule, startDate ?: today, auto, archived, Habits.tidyReminders(reminders),
                 focusTag = focusTag.takeIf { kind != HabitKind.COUNT && auto == AutoSource.NONE },
+                buildArea = buildArea.takeIf { kind == HabitKind.TIME && auto == AutoSource.NONE && focusTag == null },
             ),
             icon = icon,
             color = color,
@@ -434,6 +438,7 @@ data class HabitDraft(
                 position = s.position,
                 reminders = h.reminders,
                 focusTag = h.focusTag,
+                buildArea = h.buildArea,
             )
         }
 

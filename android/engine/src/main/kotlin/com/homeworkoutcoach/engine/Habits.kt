@@ -49,8 +49,15 @@ data class Habit(
      * Not used by a counted habit, or one that ticks itself some other way.
      */
     val focusTag: String? = null,
+    /**
+     * The building area (an area id such as "study") a time habit's minutes count for, or null. Not with [focusTag]:
+     * focus minutes already count for their tag's area, so they would be counted twice.
+     */
+    val buildArea: String? = null,
 ) {
     init {
+        require(buildArea == null || kind == HabitKind.TIME) { "only a time habit counts as building" }
+        require(buildArea == null || focusTag == null) { "a habit counting focus time cannot also count as building" }
         require(reminders.size <= Habits.MAX_REMINDERS) { "at most ${Habits.MAX_REMINDERS} reminders" }
         require(reminders.distinct().size == reminders.size) { "reminder times must differ" }
         require(target >= 1) { "target must be at least 1" }

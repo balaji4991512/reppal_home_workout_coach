@@ -165,9 +165,18 @@ class HubPresenterTest {
 
     @Test
     fun youLooksBackAndHoldsTheSettings() {
-        val ui = HubPresenter.present(Tab.Me, hub(journal = setOf(today)))
+        val ui = HubPresenter.present(Tab.Me, hub(journal = setOf(today), weight = today to 82.0))
+        assertNull(ui.hero) // the weekly review heads You
         assertEquals("Written today", ui.lines.getValue("journal"))
         assertEquals("Beginner, 3 days a week", ui.lines.getValue("setup"))
-        assertEquals("of habit days this week", HubPresenter.present(Tab.Me, hub(habits = listOf(habit("a", true)))).hero!!.label)
+        assertTrue("body" in ui.lines)
+    }
+
+    @Test
+    fun planHasTasksHabitsAndGoals() {
+        val ui = HubPresenter.present(Tab.Plan, hub(habits = listOf(habit("a", true))))
+        assertNull(ui.hero)
+        assertEquals("1 of 1 done today", ui.lines.getValue("habits"))
+        assertEquals("Set your first goal", ui.lines.getValue("goals"))
     }
 }

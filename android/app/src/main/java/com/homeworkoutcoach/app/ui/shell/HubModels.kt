@@ -45,9 +45,10 @@ data class HubUi(
 object HubPresenter {
     fun present(tab: Tab, h: HubInputs): HubUi = when (tab) {
         Tab.Today -> HubUi(null, emptyMap())
-        // The day's score is on Home, so Build has no big number: just each tool's live line.
+        // The day's score is on Home, and You opens on the weekly review, so no hub has a big number: just live lines.
         Tab.Build -> train(h).let { t -> plan(h).let { p -> HubUi(null, t.lines + p.lines, t.fractions + p.fractions) } }
-        Tab.Me -> reflect(h).let { r -> me(h).let { m -> HubUi(r.hero, r.lines + m.lines, r.fractions + m.fractions) } }
+        Tab.Plan -> plan(h).let { p -> reflect(h).let { r -> HubUi(null, p.lines + r.lines, p.fractions + r.fractions) } }
+        Tab.Me -> reflect(h).let { r -> train(h).let { t -> me(h).let { m -> HubUi(null, r.lines + t.lines + m.lines, r.fractions + m.fractions) } } }
     }
 
     internal fun me(h: HubInputs): HubUi = HubUi(

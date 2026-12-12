@@ -45,7 +45,11 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
         }
     }
 
+    private val _week = MutableStateFlow<com.homeworkoutcoach.engine.WeekReview?>(null)
+    val week: StateFlow<com.homeworkoutcoach.engine.WeekReview?> = _week
+
     fun refresh() {
+        viewModelScope.launch { _week.value = tracker.weekReview() }
         viewModelScope.launch {
             val s = c.settings.settings.first()
             val today = java.time.LocalDate.now().toEpochDay()

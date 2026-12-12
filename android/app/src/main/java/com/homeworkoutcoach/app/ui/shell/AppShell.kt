@@ -24,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.homeworkoutcoach.app.ui.today.DueToday
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -127,7 +128,6 @@ enum class Dest(val route: String, val label: String, val icon: ImageVector, val
     Today("today", "Today", AppIcons.Sun, beforeSetup = true),
     Habits("habits", "Habits", AppIcons.List, beforeSetup = true),
     Planner("planner", "Planner", AppIcons.Planner, beforeSetup = true),
-    Routines("routines", "Routines", AppIcons.Routine, beforeSetup = true),
     Journal("journal", "Journal", AppIcons.Pen, beforeSetup = true),
     Goals("goals", "Goals", AppIcons.Target, beforeSetup = true),
     Focus("focus", "Focus", AppIcons.Timer, beforeSetup = true),
@@ -223,7 +223,9 @@ fun AppShell(
                     }
                 },
                 me = {
-                    HubScreen(Tab.Me, settings.started, { r -> guarded { open(r) } }, footer = {
+                    HubScreen(Tab.Me, settings.started, { r -> guarded { open(r) } }, header = {
+                        com.homeworkoutcoach.app.ui.build.WeekReviewCard()
+                    }, footer = {
                         MeHeader(settings, account, onTheme, onVoice) { if (account == null) onSignIn() else onSignOut() }
                     })
                 },
@@ -291,7 +293,7 @@ private fun AppNavHost(
         composable(Dest.Goals.route) { GoalsScreen(onOpen = { nav.navigate("goal/$it") }, onAdd = { nav.navigate(GOAL_NEW) }) }
         composable(GOAL_NEW) { GoalEditScreen(id = null, onDone = { nav.popBackStack() }) }
         composable(GOAL) { entry -> GoalEditScreen(entry.arguments?.getString("id").orEmpty(), onDone = { nav.popBackStack() }) }
-        composable(Dest.Routines.route) {
+        composable("routines") {
             RoutinesScreen(
                 onRun = { nav.navigate("routine/$it/run") },
                 onEdit = { nav.navigate("routine/$it/edit") },
@@ -351,20 +353,23 @@ private fun AppNavHost(
         }
         composable(PRIVACY) { PrivacyScreen(appName, stringResource(R.string.privacy_contact), onBack = { nav.popBackStack() }) }
         composable(Dest.Today.route) {
-            TodayScreen(
-                onStartWorkout = { go(Dest.Workout) },
-                onSetup = { go(Dest.Setup) },
-                onRunRoutine = { nav.navigate("routine/$it/run") },
-                onRoutines = { go(Dest.Routines) },
-                onOpenHabit = { nav.navigate("habit/$it") },
-                onHabits = { go(Dest.Habits) },
-                onAddHabit = { nav.navigate(HABIT_NEW) },
-                onOpenTask = { nav.navigate("task/$it") },
-                onPlanner = { go(Dest.Planner) },
-                onJournal = { go(Dest.Journal) },
-                onFocus = { go(Dest.Focus) },
-            )
+            TodayScreen(onStartWorkout = { go(Dest.Workout) }, onFocus = { go(Dest.Focus) })
         }
+        composable(Tab.Plan.root) {
+            HubScreen(Tab.Plan, started, onOpen, header = {
+                DueToday(
+                    onStartWorkout = { go(Dest.Workout) },
+                    onSetup = { go(Dest.Setup) },
+                    onOpenHabit = { nav.navigate("habit/$it") },
+                    onHabits = { go(Dest.Habits) },
+                    onAddHabit = { nav.navigate(HABIT_NEW) },
+                    onOpenTask = { nav.navigate("task/$it") },
+                    onPlanner = { go(Dest.Planner) },
+                    onJournal = { go(Dest.Journal) },
+                )
+            })
+        }
+        composable("today-building") { com.homeworkoutcoach.app.ui.build.BuildLogScreen() }
         composable(
             WORKOUT_PATTERN,
             arguments = listOf(androidx.navigation.navArgument("makeup") { type = androidx.navigation.NavType.LongType; defaultValue = -1L }),

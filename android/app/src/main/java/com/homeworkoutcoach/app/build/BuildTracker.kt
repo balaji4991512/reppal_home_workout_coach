@@ -30,17 +30,20 @@ class BuildTracker(
         return ScrollMeter.millis(context, s.scrollApps.toSet(), Earn.scrollCountedFrom(startOfToday(), s.scrollSinceMillis), now())
     }
 
-    suspend fun summary(): BuildSummary {
+    /** Each day's building and scrolling, from everything stored and what Android measured today. */
+    private suspend fun days(): Triple<(LocalDate) -> com.homeworkoutcoach.engine.BuildDay, LocalDate, Long> {
         val s = c.settings.settings.first()
         val today = today()
         if (s.buildSinceEpochDay == null) c.settings.update { it.copy(buildSinceEpochDay = today.toEpochDay()) }
-        val since = s.buildSinceEpochDay?.let(LocalDate::ofEpochDay) ?: today
         // Scrolling before the apps were picked (before Wick was set up) is not counted.
         if (s.scrollSinceMillis == null && s.scrollApps.isNotEmpty()) c.settings.update { it.copy(scrollSinceMillis = now()) }
         val scrollMillis = scrollMillisToday()
         // Android keeps usage for a few days only, so each day's minutes are kept as they are measured.
         c.build.saveScrollDay(today.toEpochDay(), (scrollMillis / 60_000L).toInt())
         val ps = s.planSettings(c.training.swaps().first())
+        val entries = c.habits.entries().first()
+        val habitMinutes = c.habits.habits().first().mapNotNull { h -> h.habit.buildArea?.let { a -> h.habit.id to a } }
+            .flatMap { (id, area) -> entries[id].orEmpty().map { (day, m) -> Triple(area, day, m) } }
         val days = ledger.days(
             workouts = c.training.workouts().first(),
             focus = c.focus.sessions().first(),
@@ -50,8 +53,23 @@ class BuildTracker(
             todayScrollMillis = scrollMillis,
             workoutWeekdays = if (s.started) c.planner.weekdays(ps).toSet() else emptySet(),
             planStart = s.planStartEpochDay?.let(LocalDate::ofEpochDay),
+            habitMinutes = habitMinutes,
         )
-        return ledger.summary(days, today, since, scrollMillis, emergenciesToday())
+        return Triple(days, today, scrollMillis)
+    }
+
+    private suspend fun since(today: LocalDate): LocalDate =
+        c.settings.settings.first().buildSinceEpochDay?.let(LocalDate::ofEpochDay) ?: today
+
+    suspend fun summary(): BuildSummary {
+        val (days, today, scrollMillis) = days()
+        return ledger.summary(days, today, since(today), scrollMillis, emergenciesToday())
+    }
+
+    /** This week (Monday to Sunday) of building against scrolling, and scrolling against last week. */
+    suspend fun weekReview(): com.homeworkoutcoach.engine.WeekReview {
+        val (days, today, _) = days()
+        return com.homeworkoutcoach.engine.Weeks.review(today, since(today), days)
     }
 
     suspend fun emergenciesToday(): Int {
@@ -85,7 +103,13 @@ class BuildTracker(
         val added = c.build.entries().first().filter { it.epochDay == today.toEpochDay() }.map { e ->
             BuildItem(BuildItem.Kind.ADDED, e.id.toString(), "Added by hand", names[e.areaId] ?: e.areaId, e.minutes, e.addedMillis)
         }
-        return (focus + workouts + added).sortedByDescending { it.atMillis }
+        val logged = c.habits.entries().first()
+        val habits = c.habits.habits().first().mapNotNull { h ->
+            val area = h.habit.buildArea ?: return@mapNotNull null
+            val m = logged[h.habit.id]?.get(today) ?: 0
+            if (m <= 0) null else BuildItem(BuildItem.Kind.HABIT, h.habit.id, h.habit.name, names[area] ?: area, m, today.atTime(12, 0).atZone(zone).toInstant().toEpochMilli())
+        }
+        return (focus + workouts + added + habits).sortedByDescending { it.atMillis }
     }
 
     /** Corrects the minutes of [item] (at least 1). */
@@ -96,6 +120,7 @@ class BuildTracker(
             BuildItem.Kind.WORKOUT -> c.training.workouts().first().firstOrNull { it.id.toString() == item.id }
                 ?.let { c.training.updateWorkout(it.copy(durationMinutes = m), emptyMap()) }
             BuildItem.Kind.ADDED -> c.build.setMinutes(item.id.toLong(), m)
+            BuildItem.Kind.HABIT -> c.habits.setAmount(item.id, today(), m)
         }
     }
 
@@ -112,5 +137,5 @@ class BuildTracker(
 
 /** One piece of today's building, as listed to correct it. */
 data class BuildItem(val kind: Kind, val id: String, val title: String, val areaName: String, val minutes: Int, val atMillis: Long) {
-    enum class Kind { FOCUS, WORKOUT, ADDED }
+    enum class Kind { FOCUS, WORKOUT, ADDED, HABIT }
 }

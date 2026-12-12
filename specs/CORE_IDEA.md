@@ -67,15 +67,29 @@ optional. The plan shows at the top of Today that day and can be changed there. 
 far more likely to be carried out than intentions alone.) A short video may take the line's place later.
 
 ## Navigation
-Three tabs instead of five, with building at the centre:
-- **Home** (was Today): the plan for the day, the streak and the day's score (Built against Scrolled), the area
-  streaks, and today's workout, habits, tasks and journal below.
-- **Build**: every tool that earns building time, Focus first (full width), then Workout, Week, Habits, Routines,
-  Planner and Body. Each tile keeps its live line ("40 min today", "2 of 3 this week"). No big number on top: the
-  score lives on Home.
-- **You**: looking back (Progress, Goals, Journal, Character) and settings (Profile, Plan settings, How it works,
-  Privacy), with the account, appearance and voice header as before. The big number on top is the week's habit days.
-Every page keeps its route; only which tab it sits under changes.
+Four tabs, each answering one question, and everything in them tied to the core loop:
+- **Home: how am I doing today?** One screen, no scrolling: the plan for the day, the streak, the day's score (Built
+  against Scrolled, with the allowance bar), the area streaks, and three buttons: Focus, Workout, Add time. The setup
+  card shows until the scroll guard is set up.
+- **Build: do it now.** Only what earns scroll time: Focus (full width), Workout (opens the week, with today's
+  workout to start) and Add time (today's building: add, change or remove time).
+- **Plan: what am I going to do?** Today's due list first (the workout due, habits due, tasks, the journal), then
+  Planner, Habits and Goals.
+- **You: how did it go, and settings.** The weekly review on top: this week's building against scrolling, day by
+  day, and scrolling against last week. Then Progress, Body, Journal and Character, then Profile, Plan settings, How it
+  works, Privacy, and the account, appearance and voice settings.
+
+**Routines are gone** from the app's screens (Home, Plan and the hubs). What was saved stays in the data and in
+Export, so nothing is lost.
+
+**Timed habits can count as building.** A habit measured in minutes can be set to count for an area ("Counts as
+building": none, Fit, Study or Work). Its minutes each day then count as building for that area, like a focus session
+under that tag. A habit that already counts a focus tag's time cannot also count as building (the minutes would be
+counted twice).
+
+## Weekly review
+Monday to Sunday: minutes built and scrolled each day, the week's totals, how many days were won, and the change in
+scrolling against the week before ("12 minutes a day less than last week"). Days before tracking began are left out.
 
 ## Open questions (next)
 - What the main screen shows, and how the streaks look.

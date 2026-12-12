@@ -59,6 +59,7 @@ class RoomHabitRepository(private val db: TrainingDatabase) : HabitRepository {
             reminderMinuteOfDay = null,
             reminderMinutes = h.reminders.joinToString(",") { (it.hour * 60 + it.minute).toString() },
             focusTag = h.focusTag,
+            buildArea = h.buildArea,
         )
     }
 
@@ -80,6 +81,7 @@ class RoomHabitRepository(private val db: TrainingDatabase) : HabitRepository {
                 archived = e.archived,
                 reminders = remindersOf(e),
                 focusTag = e.focusTag,
+                buildArea = e.buildArea,
             ),
             icon = e.icon,
             color = e.color,

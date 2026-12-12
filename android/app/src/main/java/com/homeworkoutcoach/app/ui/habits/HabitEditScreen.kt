@@ -256,7 +256,7 @@ fun HabitEditScreen(
             Chips {
                 Chip("None", d.focusTag == null, { vm.edit { it.copy(focusTag = null) } }, small = true)
                 s.tags.forEach { t ->
-                    Chip(t, com.homeworkoutcoach.engine.Focus.sameTag(d.focusTag, t), { vm.edit { it.copy(focusTag = t) } }, small = true)
+                    Chip(t, com.homeworkoutcoach.engine.Focus.sameTag(d.focusTag, t), { vm.edit { it.copy(focusTag = t, buildArea = null) } }, small = true)
                 }
             }
             Small(
@@ -265,6 +265,23 @@ fun HabitEditScreen(
                     d.kind == HabitKind.TIME -> "Focus sessions tagged ${d.focusTag} add up here. It is done once they reach ${d.target?.let { HabitFormat.minutes(it) } ?: "the target"}."
                     else -> "It is done once you focus on ${d.focusTag} for any time."
                 },
+            )
+        }
+
+        // A time habit not counting focus time can count its minutes as building, so planning feeds the day's score.
+        if (d.kind == HabitKind.TIME && d.auto == AutoSource.NONE && d.focusTag == null) {
+            Label("Counts as building")
+            Chips {
+                Chip("None", d.buildArea == null, { vm.edit { it.copy(buildArea = null) } }, small = true)
+                com.homeworkoutcoach.engine.BuildScroll.starterAreas.forEach { a ->
+                    Chip(a.name, d.buildArea == a.id, { vm.edit { it.copy(buildArea = a.id) } }, small = true)
+                }
+            }
+            Small(
+                d.buildArea?.let { id ->
+                    val name = com.homeworkoutcoach.engine.BuildScroll.starterAreas.firstOrNull { it.id == id }?.name ?: id
+                    "Minutes you log here count as $name building and earn scroll time."
+                } ?: "Pick an area to count these minutes as building.",
             )
         }
 

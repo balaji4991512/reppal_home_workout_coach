@@ -92,4 +92,14 @@ class BuildLedgerTest {
         // Friday needs 2 hours of work; Thursday too.
         assertEquals(Streak(0, false), byName["Work"])
     }
+
+    @Test
+    fun timedHabitMinutesCountForTheirArea() {
+        val day = ledger.days(
+            emptyList(), emptyList(), emptyList(), emptyMap(), today, 0, emptySet(), null,
+            habitMinutes = listOf(Triple("study", today, 20), Triple("study", today.minusDays(1), 30), Triple("work", today, 0)),
+        )
+        assertEquals(mapOf("study" to 20), day(today).build)
+        assertEquals(mapOf("study" to 30), day(today.minusDays(1)).build)
+    }
 }

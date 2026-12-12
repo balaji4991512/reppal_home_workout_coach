@@ -95,6 +95,8 @@ data class HabitEntity(
     val reminderMinutes: String? = null,
     /** The focus tag whose time counts for this habit; added at version 14. */
     val focusTag: String? = null,
+    /** The building area its minutes count for; added at version 16. */
+    val buildArea: String? = null,
 )
 
 /** What was entered for a habit on a local calendar day. Deleting the habit deletes its entries. */
@@ -448,15 +450,15 @@ interface JournalDao {
         RoutineEntity::class, RoutineItemEntity::class, RoutineDoneEntity::class, JournalEntity::class, GoalEntity::class, FocusSessionEntity::class,
         WeeklyReflectionEntity::class, BuildEntryEntity::class, ScrollDayEntity::class,
     ],
-    version = 15,
+    version = 16,
     exportSchema = true,
     // 2: body_weight table added. 3: habit and habit_entry tables added. 4: task table added.
-    // 5: routine, routine_item and routine_done tables added. 6: journal_entry table added. 7: goal table added. 8: focus_session table added. 9: weekly_reflection table added. 10: task.endMinuteOfDay added. 11: workout.madeUpForEpochDay added. 12: habit.reminderMinuteOfDay added. 13: habit.reminderMinutes added (many reminders; the older single column is still read). 14: focus_session.tag and habit.focusTag added. 15: build_entry and scroll_day tables, workout.durationMinutes added.
+    // 5: routine, routine_item and routine_done tables added. 6: journal_entry table added. 7: goal table added. 8: focus_session table added. 9: weekly_reflection table added. 10: task.endMinuteOfDay added. 11: workout.madeUpForEpochDay added. 12: habit.reminderMinuteOfDay added. 13: habit.reminderMinutes added (many reminders; the older single column is still read). 14: focus_session.tag and habit.focusTag added. 15: build_entry and scroll_day tables, workout.durationMinutes added. 16: habit.buildArea added.
     autoMigrations = [
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5), AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7), AutoMigration(from = 7, to = 8),
-        AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15),
+        AutoMigration(from = 8, to = 9), AutoMigration(from = 9, to = 10), AutoMigration(from = 10, to = 11), AutoMigration(from = 11, to = 12), AutoMigration(from = 12, to = 13), AutoMigration(from = 13, to = 14), AutoMigration(from = 14, to = 15), AutoMigration(from = 15, to = 16),
     ],
 )
 abstract class TrainingDatabase : RoomDatabase() {

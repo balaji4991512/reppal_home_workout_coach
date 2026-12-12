@@ -37,8 +37,8 @@ import java.time.format.DateTimeFormatter
  * Field names are the file format: add fields freely, rename only with a new [FORMAT].
  */
 object DataExport {
-    /** 1: workouts and weigh-ins. 2: habits. 3: planner tasks. 4: routines. 5: journal. 6: goals. 7: focus sessions. 8: weekly reflections. 13: focus tags and the habit link. 14: the weight planned for each set (older files still restore). 15: building time added by hand and each day's scroll minutes. */
-    const val FORMAT = 15
+    /** 1: workouts and weigh-ins. 2: habits. 3: planner tasks. 4: routines. 5: journal. 6: goals. 7: focus sessions. 8: weekly reflections. 13: focus tags and the habit link. 14: the weight planned for each set (older files still restore). 15: building time added by hand and each day's scroll minutes. 16: the building area a timed habit counts for. */
+    const val FORMAT = 16
 
     @Serializable
     data class File(
@@ -138,6 +138,8 @@ object DataExport {
         val reminders: List<String> = emptyList(),
         /** The focus tag whose time counts for this habit (format 13 on). */
         val focusTag: String? = null,
+        /** The building area its minutes count for (format 16 on). */
+        val buildArea: String? = null,
     )
 
     /** [type] is "daily", "weekdays" (with [days], e.g. "MONDAY") or "times" (with [times] a week). */
@@ -278,6 +280,7 @@ object DataExport {
                     entries = d.entries.toSortedMap().mapKeys { it.key.toString() },
                     reminders = h.reminders.map { it.toString() },
                     focusTag = h.focusTag,
+                    buildArea = h.buildArea,
                 )
             },
             tasks = tasks.sortedWith(compareBy({ it.date }, { it.createdAt }, { it.id })).map {
@@ -468,6 +471,7 @@ object DataImport {
             archived = d.archived,
             reminders = Habits.tidyReminders((d.reminders + listOfNotNull(d.reminder)).map(java.time.LocalTime::parse)),
             focusTag = Focus.cleanTag(d.focusTag).takeIf { kind != HabitKind.COUNT },
+            buildArea = d.buildArea.takeIf { kind == HabitKind.TIME && Focus.cleanTag(d.focusTag) == null },
         )
         return HabitData(
             StoredHabit(habit, d.icon, d.color),

@@ -51,7 +51,7 @@ class BuildExportTest {
         assertEquals("60", b[0].getValue("minutes").jsonPrimitive.content)
         val s = o.getValue("scrollDays").jsonArray.map { it.jsonObject }
         assertEquals("13", s[1].getValue("minutes").jsonPrimitive.content)
-        assertEquals("15", o.getValue("format").jsonPrimitive.content)
+        assertEquals("16", o.getValue("format").jsonPrimitive.content)
     }
 
     @Test

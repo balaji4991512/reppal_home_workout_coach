@@ -475,4 +475,16 @@ class HabitsTest {
         val log = focus(0 to 60, 1 to 90, 2 to 30)
         assertEquals(WeekProgress(2, 3), Habits.weekProgress(h, log, day(2)))
     }
+
+    @Test
+    fun onlyATimeHabitWithoutAFocusTagCountsAsBuilding() {
+        val day = java.time.LocalDate.of(2026, 12, 12)
+        Habit("r", "Reading", HabitKind.TIME, 20, HabitSchedule.Daily, day, buildArea = "study")
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            Habit("w", "Water", HabitKind.COUNT, 8, HabitSchedule.Daily, day, buildArea = "fit")
+        }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            Habit("s", "Study", HabitKind.TIME, 30, HabitSchedule.Daily, day, focusTag = "Study", buildArea = "study")
+        }
+    }
 }

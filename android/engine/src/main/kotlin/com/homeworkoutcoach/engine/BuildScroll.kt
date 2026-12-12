@@ -92,6 +92,45 @@ object BuildScroll {
     }
 }
 
+/**
+ * A week (Monday to Sunday) of building against scrolling. [days] has the seven days in order, null for one not counted
+ * (still to come, or before tracking began). [scrollChangePerDay] is this week's average scroll a day less last
+ * week's, in minutes (negative is less scrolling), or null when last week has no counted day.
+ */
+data class WeekReview(
+    val monday: LocalDate,
+    val days: List<BuildDay?>,
+    val builtMinutes: Int,
+    val scrollMinutes: Int,
+    val daysWon: Int,
+    val scrollChangePerDay: Int?,
+)
+
+object Weeks {
+    fun monday(d: LocalDate): LocalDate = d.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+    fun review(today: LocalDate, since: LocalDate, day: (LocalDate) -> BuildDay): WeekReview {
+        val monday = monday(today)
+        fun counted(d: LocalDate) = !d.isAfter(today) && !d.isBefore(since)
+        val days = (0L..6L).map { monday.plusDays(it) }.map { d -> if (counted(d)) day(d) else null }
+        val these = days.filterNotNull()
+        val last = (1L..7L).map { monday.minusDays(it) }.filter(::counted).map(day)
+        val change = if (last.isEmpty() || these.isEmpty()) {
+            null
+        } else {
+            Math.round(these.sumOf { it.scrollMinutes }.toDouble() / these.size - last.sumOf { it.scrollMinutes }.toDouble() / last.size).toInt()
+        }
+        return WeekReview(
+            monday = monday,
+            days = days,
+            builtMinutes = these.sumOf { it.builtMinutes },
+            scrollMinutes = these.sumOf { it.scrollMinutes },
+            daysWon = these.count(BuildScroll::won),
+            scrollChangePerDay = change,
+        )
+    }
+}
+
 /** How much scroll time building earns. */
 data class EarnRules(
     /** 25 minutes of building earns 5 of scrolling: the same 25/5 as a focus session and its break. */

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -303,8 +304,6 @@ private fun AddTimeSheet(onSave: (String, Int, Int) -> Unit, onDismiss: () -> Un
 @Composable
 private fun BuildLog(vm: BuildViewModel, onAdd: () -> Unit, onDone: () -> Unit) {
     val c = AppTheme.colors
-    val items by vm.items.collectAsStateWithLifecycle()
-    val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDone,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -312,36 +311,58 @@ private fun BuildLog(vm: BuildViewModel, onAdd: () -> Unit, onDone: () -> Unit) 
         ReadableBars()
         Column(Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
             H2("Today's building", top = 8.dp)
-            Small("Fix a time that is wrong. Focus sessions and workouts count from Wick's own timers; time added by hand can be removed.")
-            if (items.isEmpty()) Small("Nothing built yet today.", Modifier.padding(top = 16.dp))
-            LazyColumn(Modifier.weight(1f).padding(top = 8.dp)) {
-                items(items, key = { it.kind.name + it.id }) { item ->
-                    Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.soft).padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text("${item.title} · ${item.areaName}", color = c.fg, style = AppTheme.type.bodyStrong)
-                                Small(java.time.Instant.ofEpochMilli(item.atMillis).atZone(java.time.ZoneId.systemDefault()).format(time))
-                            }
-                            if (item.kind == com.homeworkoutcoach.app.build.BuildItem.Kind.ADDED) {
-                                Text(
-                                    "Remove", color = c.bad, style = AppTheme.type.small,
-                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.remove(item) }.padding(8.dp),
-                                )
-                            }
-                        }
-                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Chip("− 5", false, { vm.setMinutes(item, item.minutes - 5) }, small = true)
-                            Text(
-                                GateActivity.minutes(item.minutes), color = c.fg, style = AppTheme.type.h2.copy(fontSize = 20.sp),
-                                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                            Chip("+ 5", false, { vm.setMinutes(item, item.minutes + 5) }, small = true)
-                        }
-                    }
-                }
-            }
+            BuildLogBody(vm, Modifier.weight(1f))
             PrimaryButton("+ Add time built away from Wick", { onAdd() }, alt = true)
             PrimaryButton("Done", onDone)
+        }
+    }
+}
+
+/** The Build tab's "Add time" page: today's building to add to, change or remove. */
+@Composable
+fun BuildLogScreen(vm: BuildViewModel = viewModel(factory = Factories.Build)) {
+    var adding by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { vm.loadItems() }
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        com.homeworkoutcoach.app.ui.components.H1("Add time")
+        PrimaryButton("+ Add time built away from Wick", { adding = true })
+        H2("Today's building", top = 20.dp)
+        BuildLogBody(vm, Modifier.weight(1f))
+    }
+    if (adding) AddTimeSheet(onSave = { area, minutes, ago -> vm.addTime(area, minutes, ago); adding = false }, onDismiss = { adding = false })
+}
+
+@Composable
+private fun BuildLogBody(vm: BuildViewModel, modifier: Modifier) {
+    val c = AppTheme.colors
+    val items by vm.items.collectAsStateWithLifecycle()
+    val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
+    Small("Fix a time that is wrong. Focus sessions and workouts count from Wick's own timers; time added by hand can be removed.")
+    if (items.isEmpty()) Small("Nothing built yet today.", Modifier.padding(top = 16.dp))
+    LazyColumn(modifier.padding(top = 8.dp)) {
+        items(items, key = { it.kind.name + it.id }) { item ->
+            Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.soft).padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${item.title} · ${item.areaName}", color = c.fg, style = AppTheme.type.bodyStrong)
+                        Small(java.time.Instant.ofEpochMilli(item.atMillis).atZone(java.time.ZoneId.systemDefault()).format(time))
+                    }
+                    if (item.kind == com.homeworkoutcoach.app.build.BuildItem.Kind.ADDED) {
+                        Text(
+                            "Remove", color = c.bad, style = AppTheme.type.small,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.remove(item) }.padding(8.dp),
+                        )
+                    }
+                }
+                Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Chip("− 5", false, { vm.setMinutes(item, item.minutes - 5) }, small = true)
+                    Text(
+                        GateActivity.minutes(item.minutes), color = c.fg, style = AppTheme.type.h2.copy(fontSize = 20.sp),
+                        modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Chip("+ 5", false, { vm.setMinutes(item, item.minutes + 5) }, small = true)
+                }
+            }
         }
     }
 }
@@ -406,5 +427,64 @@ private fun GuardStuck() {
     ) {
         Text("The scroll guard isn't running", color = c.fg, style = AppTheme.type.bodyStrong)
         Small("Android sometimes stops it after an update. Tap here, open Wick scroll guard, and turn it off and on again.")
+    }
+}
+
+/**
+ * The top of You: this week of building against scrolling. The totals, the days won, a pair of bars for each day so
+ * far, and scrolling against last week.
+ */
+@Composable
+fun WeekReviewCard(vm: BuildViewModel = viewModel(factory = Factories.Build)) {
+    val c = AppTheme.colors
+    val week by vm.week.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        vm.refresh()
+        onPauseOrDispose {}
+    }
+    val w = week ?: return
+    Column(Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.accentSoft).padding(20.dp)) {
+        Text("This week", color = c.mut, style = AppTheme.type.small)
+        Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column {
+                Text(GateActivity.minutes(w.builtMinutes), color = c.accent, style = AppTheme.type.h1.copy(fontSize = 34.sp, lineHeight = 38.sp))
+                Small("built")
+            }
+            Column {
+                Text(GateActivity.minutes(w.scrollMinutes), color = c.fg, style = AppTheme.type.h1.copy(fontSize = 34.sp, lineHeight = 38.sp))
+                Small("scrolled")
+            }
+            Column {
+                val counted = w.days.count { it != null }
+                Text("${w.daysWon}/$counted", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 34.sp, lineHeight = 38.sp))
+                Small("days won")
+            }
+        }
+        // A pair of bars a day, building against scrolling, on one scale.
+        val most = maxOf(1, w.days.filterNotNull().maxOfOrNull { maxOf(it.builtMinutes, it.scrollMinutes) } ?: 1)
+        Row(Modifier.padding(top = 16.dp).fillMaxWidth().height(90.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            w.days.forEachIndexed { i, d ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(Modifier.height(70.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        listOf((d?.builtMinutes ?: 0) to c.accent, (d?.scrollMinutes ?: 0) to c.coral).forEach { (m, col) ->
+                            Box(
+                                Modifier.width(9.dp).height((70f * m / most).coerceAtLeast(if (d == null) 0f else 2f).dp)
+                                    .clip(RoundedCornerShape(99.dp)).background(if (d == null) c.bg else col),
+                            )
+                        }
+                    }
+                    Text("MTWTFSS"[i].toString(), color = if (d == null) c.mut else c.fg, style = AppTheme.type.small)
+                }
+            }
+        }
+        Text(
+            when (val ch = w.scrollChangePerDay) {
+                null -> "Next week you'll see how your scrolling compares."
+                in Int.MIN_VALUE..-1 -> "Scrolling ${-ch} min a day less than last week."
+                0 -> "Scrolling about the same as last week."
+                else -> "Scrolling $ch min a day more than last week."
+            },
+            color = c.fg, style = AppTheme.type.body, modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }
