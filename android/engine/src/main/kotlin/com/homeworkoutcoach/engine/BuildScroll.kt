@@ -84,7 +84,7 @@ object BuildScroll {
 
 /** How much scroll time building earns. */
 data class EarnRules(
-    val buildMinutes: Int = 25,
+    val buildMinutes: Int = 30,
     val earnsMinutes: Int = 5,
     val freeMinutes: Int = 10,
     val emergencyMinutes: Int = 2,
@@ -108,7 +108,7 @@ object Earn {
     private const val MINUTE = 60_000L
     const val RETURN_GRACE_MS = 60_000L
 
-    /** Scroll time earned by [builtMinutes], in proportion (25 minutes earn 5, so one minute earns 12 seconds). */
+    /** Scroll time earned by [builtMinutes], in proportion (30 minutes earn 5, so an hour earns 10 and one minute earns 10 seconds). */
     fun earnedMillis(builtMinutes: Int, rules: EarnRules = EarnRules()): Long =
         builtMinutes * MINUTE * rules.earnsMinutes / rules.buildMinutes
 

@@ -74,16 +74,16 @@ class BuildLedgerTest {
         val days = ledger.days(
             listOf(workout(today, 40)),
             listOf(focus(today, 50, "Study"), focus(today.minusDays(1), 60, "Study")),
-            emptyList(), mapOf(today.minusDays(1).toEpochDay() to 20), today, 30 * 60_000L,
+            emptyList(), mapOf(today.minusDays(1).toEpochDay() to 20), today, 20 * 60_000L,
             workoutWeekdays = setOf(4), planStart = null,
         )
-        val s = ledger.summary(days, today, since = today.minusDays(1), todayScrollMillis = 30 * 60_000L, emergenciesUsed = 1)
+        val s = ledger.summary(days, today, since = today.minusDays(1), todayScrollMillis = 20 * 60_000L, emergenciesUsed = 1)
         assertEquals(90, s.builtMinutes)
-        assertEquals(30, s.scrollMinutes)
+        assertEquals(20, s.scrollMinutes)
         assertTrue(s.won)
         assertEquals(Streak(2, true), s.main)
-        // 10 free + 18 earned (90 min) + 2 emergency - 30 used.
-        assertEquals(0L, s.balanceMillis)
+        // 10 free + 15 earned (90 min at 30 for 5) + 2 emergency - 20 used = 7 minutes.
+        assertEquals(7 * 60_000L, s.balanceMillis)
         assertEquals(1, s.emergenciesLeft)
         val byName = s.areas.associate { it.first.name to it.second }
         assertEquals(Streak(2, true), byName["Fit"])

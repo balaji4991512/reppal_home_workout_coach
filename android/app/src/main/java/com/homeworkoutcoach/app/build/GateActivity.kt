@@ -124,7 +124,7 @@ class GateActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
                 Text(
-                    if (block) "Build to earn more: 25 minutes earns 5." else "of scrolling earned today. 25 minutes of building earns 5 more.",
+                    if (block) "Build to earn more: 30 minutes earns 5." else "of scrolling earned today. 30 minutes of building earns 5 more.",
                     color = c.mut, style = AppTheme.type.small, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                 )
                 if (s.main.days > 0) {

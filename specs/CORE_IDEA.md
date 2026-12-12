@@ -24,7 +24,7 @@ Opening a mindless app shows Wick first, for a moment: today's Build and Scroll,
 choices: start a focus session, start a workout, or open the app anyway (if there is earned time left).
 
 ## Earn your scroll
-- Building earns scroll time: **25 minutes of building earns 5 minutes** in the mindless apps (any area counts).
+- Building earns scroll time: **30 minutes of building earns 5 minutes** (an hour earns 10) in the mindless apps (any area counts).
 - Each day starts with a small free allowance of **10 minutes**.
 - The balance runs down while a mindless app is open. **At zero, the app is blocked**: Wick covers it and offers the
   same three choices, without "open anyway". It opens again once more time is earned.

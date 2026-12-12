@@ -130,7 +130,7 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
         }
         Bar("Scrolled", s.scrollMinutes, s.scrollMinutes / most, c.coral)
         Text(
-            "${GateActivity.clock(s.balanceMillis)} of scrolling left · 25 min building earns 5",
+            "${GateActivity.clock(s.balanceMillis)} of scrolling left · 30 min building earns 5",
             color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 10.dp),
         )
     }
