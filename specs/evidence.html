@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wick evidence</title>
+<meta name="claude:search" content="A one-page evidence brief for Wick, an Android app that helps people build more than they scroll. Each feature sits beside the research behind it, with the key figure set large and an honest rating of how strong the evidence is. Reads like a research-backed product fact sheet with a phone mock-up of the app's gate screen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#faf7f2,#101018);--card:light-dark(#ffffff,#1a1a26);--ink:light-dark(#16151d,#f1eff8);--mut:light-dark(#5f5c6b,#a9a6b8);
+--acc:light-dark(#5a4fe3,#9d95ff);--accs:light-dark(#e9e6fc,#272448);--coral:light-dark(#e2654a,#ff8a70);--line:light-dark(#e7e1d8,#2c2b3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Plus Jakarta Sans",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+h2{font-size:clamp(26px,3.4vw,36px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:var(--acc)}
+.band{padding-block:clamp(28px,4vw,64px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--accs)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:center}
+.lead{font-size:18px;color:var(--mut);margin-top:16px;max-width:60ch}
+.keys{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:28px}
+.key b{display:block;font:800 40px/1 "Plus Jakarta Sans",sans-serif;color:var(--acc)}
+.key span{font-size:14px;color:var(--mut)}
+.phone{justify-self:center;width:min(300px,100%);aspect-ratio:9/18.5;background:#121219;border-radius:40px;padding:12px;box-shadow:0 30px 60px -30px rgba(40,30,120,.55)}
+.screen{height:100%;background:#faf7f2;border-radius:30px;padding:28px 18px;display:flex;flex-direction:column;justify-content:center;gap:10px;color:#16151d;text-align:center}
+.screen h4{margin:0;font:800 22px/1.1 "Plus Jakarta Sans",sans-serif}
+.screen .t{font-size:12px;color:#5f5c6b}
+.screen .big{font:800 46px/1 "Plus Jakarta Sans",sans-serif;margin:4px 0}
+.btn{border-radius:14px;padding:11px 8px;font-size:13px;font-weight:600;border:1px solid #e7e1d8;background:#fff}
+.btn.p{background:#5a4fe3;color:#fff;border-color:#5a4fe3}
+.btn.w{color:#8a8797}
+.toc{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.toc a{flex:none;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:14px}
+.items{display:grid;gap:18px;margin-top:24px}
+.item{background:var(--card);border-radius:24px;padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:clamp(16px,3vw,36px)}
+.fig b{display:block;font:800 clamp(44px,6vw,64px)/1 "Plus Jakarta Sans",sans-serif;color:var(--acc)}
+.fig span{font-size:14px;color:var(--mut)}
+.rate{display:inline-block;margin-top:14px;font-size:13px;font-weight:600;border-radius:99px;padding:4px 12px}
+.r1{background:var(--acc);color:#fff}.r2{background:var(--accs);color:var(--acc)}.r3{background:transparent;border:1px solid var(--coral);color:var(--coral)}
+.body p+p,.body h3+p{margin-top:10px}
+.does{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bg);font-size:15px}
+.does b{color:var(--acc)}
+.bars{margin-top:14px;display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:99px;background:var(--acc)}
+.bar i.c{background:var(--coral)}
+.bar .l{margin-bottom:4px;color:var(--mut)}
+.bar em{font-style:normal;font-weight:600;text-align:right}
+.gaps{background:var(--ink);color:var(--bg)}
+.gaps .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:22px}
+.gaps p{color:color-mix(in srgb,var(--bg) 78%,transparent)}
+.gaps h3{margin-bottom:8px}
+.src ol{padding-left:20px;margin:16px 0 0;display:grid;gap:8px;font-size:15px}
+.note{font-size:14px;color:var(--mut);margin-top:14px}
+@media(max-width:820px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.item{grid-template-columns:minmax(0,1fr)}.gaps .grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>Wick's design follows what the research shows</h1>
+      <p class="lead">Wick helps people build more than they scroll: streaks for real effort, a pause before mindless apps, earned scrolling time and breaks. Below, each feature sits beside the study behind it, rated honestly, including the parts that are still unproven.</p>
+      <div class="keys">
+        <div class="key"><b>57%</b><span>fewer app openings with a 10 s pause</span></div>
+        <div class="key"><b>31%</b><span>of social media use is self-control failure</span></div>
+        <div class="key"><b>30 min</b><span>a day cut loneliness and depression</span></div>
+      </div>
+    </div>
+    <div class="phone" aria-label="Wick's gate screen, shown when a scroll app opens">
+      <div class="screen">
+        <h4>Opening Instagram</h4>
+        <div class="t">Today: built 1h 20m · scrolled 25m</div>
+        <div class="big">8:30</div>
+        <div class="t">left · 30 min of building earns 5</div>
+        <div class="btn p">Start a focus session</div>
+        <div class="btn">Start a workout</div>
+        <div class="btn w">Open Instagram in 7 s</div>
+        <div class="t">Take a breath. Do you still want to?</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <nav class="toc" aria-label="Sections">
+      <a href="#pause">The pause</a><a href="#limits">Limits</a><a href="#wellbeing">Wellbeing</a><a href="#streaks">Streaks</a><a href="#breaks">Breaks</a><a href="#plan">Daily plan</a><a href="#earn">Earned scrolling</a><a href="#gaps">Not proven</a><a href="#sources">Sources</a>
+    </nav>
+    <div class="items" id="items"></div>
+    <p class="note">Ratings: Strong means a randomised field study or meta-analysis with a clear effect; Moderate means good evidence with caveats; Unproven means plausible but not tested in this form. Figures come from the papers' published abstracts and summaries.</p>
+  </div>
+</section>
+
+<section class="band gaps" id="gaps">
+  <div class="wrap">
+    <h2>What the evidence doesn't yet cover</h2>
+    <div class="grid">
+      <div><h3>Earning screen time</h3><p>No study found tests "build to earn scrolling" directly. The nearest, temptation bundling, worked at first and then faded.</p></div>
+      <div><h3>The morning quote</h3><p>No good evidence that motivational lines change behaviour. It stays as a ritual; the daily plan beneath it does the work.</p></div>
+      <div><h3>25 minutes, 5 minutes</h3><p>Short breaks help energy, but the exact 25/5 split has not been tested against others. Wick scales the break to a fifth of the session.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band src" id="sources">
+  <div class="wrap">
+    <h2>Sources</h2>
+    <ol id="src"></ol>
+  </div>
+</section>
+
+<script>
+{
+const items=[
+{id:"pause",fig:"57%",figT:"fewer openings of chosen apps after 6 weeks",rate:1,rateT:"Strong",title:"A short pause before mindless apps",
+text:"In a 6-week field experiment with 280 people, an app that forced a 10-second pause before chosen apps opened cut how often they were opened. A 2024 study of 1,039 real users found it keeps working, though people rebound quickly when they switch it off. One author is affiliated with the app studied.",
+bars:[["Attempts dropped at the pause",36],["Fewer opening attempts by week 6",37],["Fewer actual openings by week 6",57]],
+does:"When Instagram or another picked app opens, Wick shows today's numbers first. Building starts at once; <b>Open</b> works only after 10 seconds.",src:[0,1]},
+{id:"limits",fig:"31%",figT:"of social media use comes from self-control problems",rate:1,rateT:"Strong",title:"Limits people choose for themselves",
+text:"In a study of about 2,000 US adults, letting people set limits on their future screen time substantially reduced use. A paid incentive to cut back reduced use by 56 minutes a day.",
+bars:[["Cut in use with an incentive to cut back",39]],
+does:"Each day starts with 10 free minutes; more is earned by building. At zero the app is <b>blocked</b>, with 2 emergency minutes twice a day.",src:[2]},
+{id:"wellbeing",fig:"30 min",figT:"a day of social media, in total",rate:2,rateT:"Moderate",title:"Less scrolling, better wellbeing",
+text:"143 students who capped Instagram, Facebook and Snapchat at about 10 minutes each a day for 3 weeks felt less lonely and less depressed than a control group, most of all those who started more depressed. Separately, 4 weeks off Facebook gave a small but significant rise in happiness and more time with family and friends.",
+does:"With 10 free minutes and about 10 more per hour of building, Wick's daily scroll time lands <b>near 30 minutes</b>.",src:[3,4]},
+{id:"streaks",fig:"1 miss",figT:"doesn't undo a habit, but a broken streak makes people quit",rate:1,rateT:"Strong",title:"Streaks, with a spare day",
+text:"Across seven studies, showing an intact streak raised later engagement, while a broken one made people disengage, sometimes switching to something else entirely. The effect is weaker when a streak can be repaired. Habit research found that missing one day did not materially affect habit forming; frequent misses did. Habits took 66 days on average to become automatic (18 to 254).",
+does:"Every streak gets <b>one spare day a week</b>: a single miss neither counts nor breaks it. A second miss that week ends it.",src:[5,6]},
+{id:"breaks",fig:"d = .36",figT:"more energy after breaks of 10 minutes or less",rate:2,rateT:"Moderate",title:"Breaks between focus sessions",
+text:"A meta-analysis of 22 samples found short breaks raise energy and reduce fatigue (d = .35). The overall effect on performance was not significant; it appeared only for less demanding tasks.",
+does:"A session that runs its full length is followed by a break a <b>fifth of its length</b>: 25 minutes gives 5.",src:[7]},
+{id:"plan",fig:"what, when, where",figT:"plans that name these are far more likely to happen",rate:2,rateT:"Moderate",title:"A plan for the day",
+text:"Specific if-then plans ('at 7 pm at my desk I will study for 30 minutes') are carried out more often than intentions alone; a 2006 meta-analysis of implementation intentions found a medium-to-large effect.",
+does:"The first open of each day asks for <b>one line</b>: what, when and where. It shows at the top of Today.",src:[8]},
+{id:"earn",fig:"+51%",figT:"gym visits at first, fading over time",rate:3,rateT:"Unproven",title:"Earning scroll time by building",
+text:"No study tests this exact mechanism. The nearest is temptation bundling: people allowed tempting audiobooks only at the gym went 51% more often at first, but the effect declined over the following weeks.",
+does:"<b>30 minutes</b> of building earns 5 minutes of scrolling. Worth measuring in Wick itself before claiming it works.",src:[9]}
+];
+const sources=[
+["Grüning, Riedel & Lorenz-Spreen (2023). Directing smartphone use through the self-nudge app one sec. PNAS.","https://pmc.ncbi.nlm.nih.gov/articles/PMC9974409"],
+["Haliburton et al. (2024). A longitudinal in-the-wild investigation of design frictions to prevent smartphone overuse. CHI.","https://www.medien.ifi.lmu.de/pubdb/publications/pub/haliburton2024chi/haliburton2024chi.pdf"],
+["Allcott, Gentzkow & Song (2022). Digital Addiction. American Economic Review.","https://www.aeaweb.org/doi/10.1257/aer.20210867"],
+["Hunt, Marx, Lipson & Young (2018). No more FOMO: limiting social media decreases loneliness and depression. Journal of Social and Clinical Psychology.","https://penntoday.upenn.edu/news/social-media-use-increases-depression-and-loneliness"],
+["Allcott, Braghieri, Eichmeyer & Gentzkow (2020). The Welfare Effects of Social Media. American Economic Review.","https://www.aeaweb.org/doi/10.1257/aer.20190658"],
+["Silverman & Barasch (2023). On or off track: how (broken) streaks affect consumer decisions. Journal of Consumer Research.","https://www.colorado.edu/business/faculty-research/2023/04/19/or-track-how-broken-streaks-affect-consumer-decisions"],
+["Lally, van Jaarsveld, Potts & Wardle (2010). How are habits formed. European Journal of Social Psychology.","https://www.ucl.ac.uk/news/2009/aug/how-long-does-it-take-form-habit"],
+["Albulescu et al. (2022). Give me a break! Micro-breaks meta-analysis. PLOS ONE.","https://pmc.ncbi.nlm.nih.gov/articles/PMC9432722/"],
+["Gollwitzer & Sheeran (2006). Implementation intentions and goal achievement: a meta-analysis. Advances in Experimental Social Psychology.","https://doi.org/10.1016/S0065-2601(06)38002-1"],
+["Milkman, Minson & Volpp (2014). Holding the Hunger Games hostage at the gym. Management Science.","https://pmc.ncbi.nlm.nih.gov/articles/PMC4381662/"]
+];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("items").innerHTML=items.map(it=>`
+<article class="item" id="${it.id}">
+  <div class="fig"><b>${it.fig}</b><span>${it.figT}</span><br><span class="rate r${it.rate}">${it.rateT}</span></div>
+  <div class="body">
+    <h3>${it.title}</h3>
+    <p>${it.text}</p>
+    ${it.bars?`<div class="bars">${it.bars.map(([l,v])=>`<div><div class="bar"><div><div class="l">${l}</div><i style="width:${v}%"></i></div><em>${v}%</em></div></div>`).join("")}</div>`:""}
+    <p class="does">${it.does}</p>
+    <p class="note">Source: ${it.src.map(i=>`<a href="${sources[i][1]}">${esc(sources[i][0].split(" (")[0])} (${sources[i][0].match(/\((\d{4})\)/)[1]})</a>`).join(", ")}</p>
+  </div>
+</article>`).join("");
+document.getElementById("src").innerHTML=sources.map(([t,u])=>`<li><a href="${u}">${esc(t)}</a></li>`).join("");
+}
+</script>
+</body>
+</html>
