@@ -49,7 +49,7 @@ fun DailyQuoteScreen(today: LocalDate, name: String, onDone: (String?) -> Unit) 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-            com.homeworkoutcoach.app.ui.components.FlameScene(190.dp) { com.homeworkoutcoach.app.ui.build.Flame(it) }
+            com.homeworkoutcoach.app.ui.components.MascotScene(200.dp)
             Text(
                 if (name.isBlank()) "$hello!" else "$hello, ${name.trim().substringBefore(' ')}!",
                 color = c.fg, style = AppTheme.type.h1.copy(fontSize = 30.sp, lineHeight = 34.sp), textAlign = TextAlign.Center,

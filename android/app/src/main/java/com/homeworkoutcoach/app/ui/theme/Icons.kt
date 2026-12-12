@@ -65,6 +65,11 @@ object AppIcons {
     val ChevronRight = icon("chevr", "M9 6l6 6-6 6", stroke = 1.8f)
     val Phone = icon("phone", "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM11 18h2")
     val Cup = icon("cup", "M5 9h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.2 2.2 0 0 1 0 4.4H16M8.5 3v3M11.5 3v3")
+    val Stop = icon("stop", "M7 7h10v10H7z", stroke = 2.4f)
+    val CupSteam = icon(
+        "cupsteam", "M5 9h11v4.5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10.5h1.5a2.2 2.2 0 0 1 0 4.4H16",
+        "M8.5 2.5c-.9.9.9 1.8 0 3M11.5 2.5c-.9.9.9 1.8 0 3M14.5 2.5c-.9.9.9 1.8 0 3",
+    )
     val Bolt = icon("bolt", "M13 3L5.5 13.2h5.8L10.5 21l7.5-10.2h-5.8z")
     /** Six dots: a handle to drag by. */
     val Grip = icon("grip", "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01", stroke = 2.8f)

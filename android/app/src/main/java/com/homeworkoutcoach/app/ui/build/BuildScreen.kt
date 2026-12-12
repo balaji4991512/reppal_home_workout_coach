@@ -168,26 +168,6 @@ private fun WorkoutCard(w: WorkoutCardUi, onStart: () -> Unit, onSetup: () -> Un
     }
 }
 
-/** Wick's flame: a soft violet drop with a lighter core. */
+/** Wick's flame, the brand character; it gets a face at 30dp and up. */
 @Composable
-fun Flame(size: Dp, modifier: Modifier = Modifier) {
-    val c = AppTheme.colors
-    Canvas(modifier.size(size)) {
-        val w = this.size.width
-        val h = this.size.height
-        fun drop(scale: Float, dy: Float) = Path().apply {
-            val cx = w / 2
-            val top = h * (1 - scale) + dy
-            val bottom = h * 0.98f
-            val half = w * 0.36f * scale
-            moveTo(cx, top)
-            cubicTo(cx + half * 0.4f, top + (bottom - top) * 0.3f, cx + half * 1.3f, top + (bottom - top) * 0.55f, cx + half, top + (bottom - top) * 0.8f)
-            cubicTo(cx + half * 0.7f, bottom, cx - half * 0.7f, bottom, cx - half, top + (bottom - top) * 0.8f)
-            cubicTo(cx - half * 1.3f, top + (bottom - top) * 0.55f, cx - half * 0.4f, top + (bottom - top) * 0.3f, cx, top)
-            close()
-        }
-        drawPath(drop(1f, 0f), Brush.verticalGradient(listOf(c.coral, c.accent), startY = 0f, endY = h))
-        drawPath(drop(0.55f, 0f), Brush.verticalGradient(listOf(c.accentSoft, c.coral), startY = h * 0.4f, endY = h), alpha = 0.9f)
-        drawCircle(c.soft.copy(alpha = 0.6f), radius = w * 0.07f, center = Offset(w * 0.5f, h * 0.8f))
-    }
-}
+fun Flame(size: Dp, modifier: Modifier = Modifier) = com.homeworkoutcoach.app.ui.components.Mascot(size, modifier)

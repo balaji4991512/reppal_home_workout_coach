@@ -237,29 +237,45 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
     }
 
     Page {
-        H1("Focus")
+        if (running == null && rest == null) H1("Focus")
         if (running != null) {
-            val remaining = Focus.remainingMillis(running.run, now)
-            Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Pill(listOfNotNull("Focus", running.run.tag).joinToString(" · "))
-                Dial(Focus.fraction(running.run, now).toFloat(), 250.dp, 16.dp, Modifier.padding(top = 18.dp)) {
+            val elapsed = Focus.fraction(running.run, now).toFloat()
+            Column(Modifier.padding(top = 4.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(
+                    Modifier.clip(RoundedCornerShape(99.dp)).background(c.accentSoft).padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(AppIcons.Book, null, Modifier.size(18.dp), tint = c.accent)
                     Text(
-                        Focus.format(remaining), color = if (running.paused) c.mut else c.fg, textAlign = TextAlign.Center,
-                        style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
+                        listOfNotNull("Focus", running.run.tag).joinToString(" · "), color = c.fg,
+                        style = AppTheme.type.label, modifier = Modifier.padding(start = 8.dp),
                     )
-                    Small(if (running.paused) "Paused" else "of ${running.plannedText}", color = c.mut)
                 }
-                com.homeworkoutcoach.app.ui.components.FlameScene(120.dp, Modifier.padding(top = 4.dp)) { com.homeworkoutcoach.app.ui.build.Flame(it) }
-                Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (running.paused) {
-                        AccentButton("Resume", vm::resume, Modifier.weight(1f), icon = AppIcons.Play)
-                    } else {
-                        SoftButton("Pause", vm::pause, Modifier.weight(1f))
+                // The ring empties as the time goes; the flame sits in the gap at the bottom.
+                Box(Modifier.padding(top = 18.dp).size(290.dp, 330.dp), contentAlignment = Alignment.TopCenter) {
+                    GapRing(1f - elapsed, Modifier.size(290.dp))
+                    Column(Modifier.padding(top = 92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            Focus.format(Focus.remainingMillis(running.run, now)), color = if (running.paused) c.mut else c.fg,
+                            style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 58.sp, lineHeight = 62.sp)),
+                        )
+                        Text(
+                            if (running.paused) "Paused" else "of ${Focus.format(running.run.plannedMinutes * 60_000L)}",
+                            color = c.mut, style = AppTheme.type.body.copy(fontSize = 20.sp),
+                        )
                     }
-                    SoftButton("End", vm::stop, Modifier.weight(1f))
+                    com.homeworkoutcoach.app.ui.components.MascotScene(150.dp, Modifier.align(Alignment.BottomCenter))
+                }
+                Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (running.paused) {
+                        PillButton("Resume", AppIcons.Play, filled = true, Modifier.weight(1f), vm::resume)
+                    } else {
+                        PillButton("Pause", AppIcons.Pause, filled = false, Modifier.weight(1f), vm::pause)
+                    }
+                    PillButton("End", AppIcons.Stop, filled = null, Modifier.weight(1f), vm::stop)
                 }
                 Column(
-                    Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.accentSoft).padding(14.dp),
+                    Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.accentSoft).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(if (running.paused) "The clock waits for you" else "Keep going!", color = c.fg, style = AppTheme.type.bodyStrong)
@@ -270,32 +286,39 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
             val b = rest!!.toBreak()
             val left = Focus.breakLeftMillis(b, now)
             var done by rememberSaveable { mutableStateOf(setOf<Int>()) }
-            Column(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(AppIcons.Cup, null, Modifier.size(44.dp), tint = c.accent)
-                Text("Break time", color = c.fg, style = AppTheme.type.h1, modifier = Modifier.padding(top = 6.dp))
+            Column(Modifier.padding(top = 4.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(AppIcons.CupSteam, null, Modifier.size(64.dp), tint = c.accent)
+                Text("Break Time", color = c.fg, style = AppTheme.type.h1, modifier = Modifier.padding(top = 6.dp))
                 Text(
-                    Focus.format(left), color = c.fg, textAlign = TextAlign.Center,
-                    style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 56.sp, lineHeight = 60.sp)),
+                    Focus.format(left), color = c.fg,
+                    style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 52.sp, lineHeight = 56.sp)),
                 )
-                Small("Time to rest and reset.")
-                com.homeworkoutcoach.app.ui.components.FlameScene(130.dp, Modifier.padding(top = 8.dp)) { com.homeworkoutcoach.app.ui.build.Flame(it) }
-                listOf("Hydrate", "Stretch a little", "Look away from the screen").forEachIndexed { i, step ->
-                    val ticked = i in done
-                    Row(
-                        Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                            .clickable(role = Role.Checkbox) { done = if (ticked) done - i else done + i }.padding(vertical = 8.dp, horizontal = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Box(
-                            Modifier.size(24.dp).clip(CircleShape).background(if (ticked) c.accent else c.soft)
-                                .border(androidx.compose.foundation.BorderStroke(2.dp, if (ticked) c.accent else c.mut.copy(alpha = 0.5f)), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) { if (ticked) Icon(AppIcons.Check, null, Modifier.size(14.dp), tint = c.onAccent) }
-                        Text(step, color = c.fg, style = AppTheme.type.body)
+                Text("Time to rest and reset.", color = c.fg, style = AppTheme.type.body)
+                com.homeworkoutcoach.app.ui.components.MascotScene(170.dp, Modifier.padding(top = 10.dp), sleeping = true)
+                Column(Modifier.padding(top = 8.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
+                    listOf("Hydrate", "Stretch a little", "Look away from the screen").forEachIndexed { i, step ->
+                        val ticked = i in done
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .clickable(role = Role.Checkbox) { done = if (ticked) done - i else done + i }.padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        ) {
+                            Box(
+                                Modifier.size(24.dp).clip(CircleShape).background(if (ticked) c.accent else c.soft)
+                                    .border(androidx.compose.foundation.BorderStroke(2.dp, if (ticked) c.accent else c.fg.copy(alpha = 0.6f)), CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) { if (ticked) Icon(AppIcons.Check, null, Modifier.size(14.dp), tint = c.onAccent) }
+                            Text(step, color = c.fg, style = AppTheme.type.body)
+                        }
                     }
                 }
-                AccentButton("Skip the break", vm::skipBreak, Modifier.padding(top = 12.dp))
+                // Starts the next session (same length and tag) now; the break ends with it.
+                AccentButton("Resume in ${Focus.format(left)}", { vm.start(b.nextMinutes, null, b.nextTag) }, Modifier.padding(top = 14.dp))
+                Text(
+                    "Skip the break", color = c.mut, style = AppTheme.type.small,
+                    modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(onClick = vm::skipBreak).padding(8.dp),
+                )
             }
         } else {
             breakOver?.let { b ->
@@ -592,4 +615,39 @@ private fun StatCard(label: String, value: String, note: String?, tint: Color, m
 internal object FocusAreas {
     fun counts(tag: String?): Boolean =
         tag != null && com.homeworkoutcoach.engine.BuildScroll.starterAreas.any { it.name.equals(tag.trim(), ignoreCase = true) }
+}
+
+/** The focus ring with an opening at the bottom for the flame: lavender track, violet for the time left. */
+@Composable
+private fun GapRing(left: Float, modifier: Modifier = Modifier) {
+    val c = AppTheme.colors
+    androidx.compose.foundation.Canvas(modifier) {
+        val stroke = 18.dp.toPx()
+        val inset = stroke / 2
+        val arc = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+        val topLeft = androidx.compose.ui.geometry.Offset(inset, inset)
+        drawArc(c.accentSoft, 125f, 290f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+        drawArc(
+            Brush.sweepGradient(listOf(c.coral, c.accent, c.accent, c.coral)), 125f, 290f * left.coerceIn(0f, 1f), false, topLeft, arc,
+            style = Stroke(stroke, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/** A focus control: white with a border (Pause), filled violet (Resume), or lavender (End: [filled] null). */
+@Composable
+private fun PillButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, filled: Boolean?, modifier: Modifier, onClick: () -> Unit) {
+    val c = AppTheme.colors
+    val bg = when (filled) { true -> c.accent; false -> c.soft; null -> c.accentSoft }
+    val fg = if (filled == true) c.onAccent else c.fg
+    Row(
+        modifier.heightIn(min = 54.dp).clip(RoundedCornerShape(99.dp)).background(bg)
+            .then(if (filled == false) Modifier.border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(99.dp)) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, Modifier.size(18.dp), tint = if (filled == null) c.accent else fg)
+        Text(text, color = fg, style = AppTheme.type.bodyStrong, modifier = Modifier.padding(start = 10.dp))
+    }
 }
