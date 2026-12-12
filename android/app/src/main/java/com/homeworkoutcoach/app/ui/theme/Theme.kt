@@ -11,7 +11,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import com.homeworkoutcoach.app.R
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.homeworkoutcoach.app.data.ThemeMode
@@ -67,16 +72,26 @@ val DarkTokens = Tokens(
     scroll = Color(0xFF94A3B8), scrollSoft = Color(0xFF2A3140),
 )
 
-/** Type scale from the prototype: h1 30, h2 17, body 16, muted 14. Numbers use tabular figures. */
+/** One weight of a variable font (both fonts carry every weight in one file). */
+@OptIn(ExperimentalTextApi::class)
+private fun weight(res: Int, w: Int) = Font(res, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+
+/** Headings: Urbanist, 600 to 800. */
+val Urbanist = FontFamily(listOf(500, 600, 700, 800).map { weight(R.font.urbanist, it) })
+
+/** Text: Nunito, 400 to 700. */
+val Nunito = FontFamily(listOf(400, 500, 600, 700).map { weight(R.font.nunito, it) })
+
+/** Type scale: h1 30, h2 17, body 16, small 14; headings in Urbanist, text in Nunito. Numbers use tabular figures. */
 @Immutable
 data class Type(
-    val h1: TextStyle = TextStyle(fontSize = 30.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
-    val h2: TextStyle = TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-    val body: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    val bodyStrong: TextStyle = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),
-    val small: TextStyle = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    val label: TextStyle = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    val big: TextStyle = TextStyle(fontSize = 76.sp, lineHeight = 72.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em),
+    val h1: TextStyle = TextStyle(fontFamily = Urbanist, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em),
+    val h2: TextStyle = TextStyle(fontFamily = Urbanist, fontSize = 18.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+    val body: TextStyle = TextStyle(fontFamily = Nunito, fontSize = 16.sp, lineHeight = 24.sp),
+    val bodyStrong: TextStyle = TextStyle(fontFamily = Nunito, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold),
+    val small: TextStyle = TextStyle(fontFamily = Nunito, fontSize = 14.sp, lineHeight = 20.sp),
+    val label: TextStyle = TextStyle(fontFamily = Nunito, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+    val big: TextStyle = TextStyle(fontFamily = Urbanist, fontSize = 76.sp, lineHeight = 72.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em),
 ) {
     fun tabular(style: TextStyle) = style.copy(fontFeatureSettings = "tnum")
 }
@@ -114,6 +129,9 @@ fun AppTheme(mode: ThemeMode, content: @Composable () -> Unit) {
         surfaceContainer = t.bg, surfaceContainerHigh = t.bg, surfaceContainerHighest = t.accs,
     )
     CompositionLocalProvider(LocalTokens provides t, LocalType provides Type()) {
-        MaterialTheme(colorScheme = scheme, content = content)
+        // Text without its own style (and Material's own widgets) reads in Nunito too.
+        MaterialTheme(colorScheme = scheme) {
+            androidx.compose.material3.ProvideTextStyle(TextStyle(fontFamily = Nunito), content)
+        }
     }
 }
