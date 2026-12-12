@@ -264,7 +264,7 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                             color = c.mut, style = AppTheme.type.body.copy(fontSize = 20.sp),
                         )
                     }
-                    com.homeworkoutcoach.app.ui.components.MascotScene(150.dp, Modifier.align(Alignment.BottomCenter))
+                    com.homeworkoutcoach.app.ui.components.MascotScene(160.dp, Modifier.align(Alignment.BottomCenter), if (running.paused) com.homeworkoutcoach.app.ui.components.Pose.IDLE else com.homeworkoutcoach.app.ui.components.Pose.FOCUS)
                 }
                 Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (running.paused) {
@@ -294,7 +294,7 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                     style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 52.sp, lineHeight = 56.sp)),
                 )
                 Text("Time to rest and reset.", color = c.fg, style = AppTheme.type.body)
-                com.homeworkoutcoach.app.ui.components.MascotScene(170.dp, Modifier.padding(top = 10.dp), sleeping = true)
+                com.homeworkoutcoach.app.ui.components.MascotScene(180.dp, Modifier.padding(top = 10.dp), com.homeworkoutcoach.app.ui.components.Pose.SLEEP)
                 Column(Modifier.padding(top = 8.dp).fillMaxWidth().padding(horizontal = 8.dp)) {
                     listOf("Hydrate", "Stretch a little", "Look away from the screen").forEachIndexed { i, step ->
                         val ticked = i in done
@@ -341,8 +341,8 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(c.ok), contentAlignment = Alignment.Center) {
-                        Icon(AppIcons.Check, null, Modifier.size(24.dp), tint = c.bg)
+                    Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) {
+                        com.homeworkoutcoach.app.ui.components.MascotScene(72.dp, pose = com.homeworkoutcoach.app.ui.components.Pose.SUCCESS)
                     }
                     Column(Modifier.weight(1f)) {
                         Body(if (f.completed) "Session finished" else "Session ended", strong = true)

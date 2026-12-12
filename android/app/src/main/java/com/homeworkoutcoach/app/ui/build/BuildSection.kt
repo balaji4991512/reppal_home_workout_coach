@@ -118,7 +118,7 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
         Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.accentSoft).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Flame(46.dp)
+        Flame(46.dp, lit = s.main.days > 0 || s.won)
         Column(Modifier.padding(start = 14.dp).weight(1f)) {
             Text(if (s.main.days == 1) "1 day" else "${s.main.days} days", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 26.sp, lineHeight = 30.sp))
             Small(
@@ -185,7 +185,7 @@ private fun AreaRow(s: BuildSummary) {
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("${streak.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 22.sp, lineHeight = 26.sp))
-                        Flame(18.dp)
+                        Flame(18.dp, lit = streak.days > 0)
                     }
                     if (streak.spareUsedThisWeek) Text("Spare used", color = c.mut, style = AppTheme.type.small.copy(fontSize = 11.sp, lineHeight = 14.sp))
                 }

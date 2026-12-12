@@ -170,4 +170,4 @@ private fun WorkoutCard(w: WorkoutCardUi, onStart: () -> Unit, onSetup: () -> Un
 
 /** Wick's flame, the brand character; it gets a face at 30dp and up. */
 @Composable
-fun Flame(size: Dp, modifier: Modifier = Modifier) = com.homeworkoutcoach.app.ui.components.Mascot(size, modifier)
+fun Flame(size: Dp, modifier: Modifier = Modifier, lit: Boolean = true) = com.homeworkoutcoach.app.ui.components.Mascot(size, modifier, lit)
