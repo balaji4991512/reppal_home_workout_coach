@@ -139,10 +139,26 @@ class GateActivity : ComponentActivity() {
             AccentButton("Start a focus session", { open(OPEN_FOCUS) }, icon = AppIcons.Timer)
             PrimaryButton("Start a workout", { open(OPEN_WORKOUT) }, alt = true)
             if (!block) {
-                PrimaryButton("Open $name", {
-                    ScrollGuard.instance?.pass(pkg)
-                    finish()
+                // A short pause before the app can be opened; building or leaving needs no wait.
+                var wait by remember(pkg) { mutableIntStateOf(com.homeworkoutcoach.engine.Earn.OPEN_WAIT_SECONDS) }
+                LaunchedEffect(pkg) {
+                    while (wait > 0) {
+                        delay(1_000)
+                        wait -= 1
+                    }
+                }
+                PrimaryButton(if (wait > 0) "Open $name in $wait s" else "Open $name", {
+                    if (wait == 0) {
+                        ScrollGuard.instance?.pass(pkg)
+                        finish()
+                    }
                 }, alt = true)
+                if (wait > 0) {
+                    Text(
+                        "Take a breath. Do you still want to?", color = c.mut, style = AppTheme.type.small,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp), textAlign = TextAlign.Center,
+                    )
+                }
             } else if (s != null) {
                 val label = when {
                     waiting > 0 -> "Opening for 2 minutes in $waiting s"

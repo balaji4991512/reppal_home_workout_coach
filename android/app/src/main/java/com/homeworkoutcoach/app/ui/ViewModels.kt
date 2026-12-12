@@ -123,8 +123,8 @@ class AppViewModel(
         viewModelScope.launch { actions.setTheme(mode) }
     }
 
-    fun quoteSeen(epochDay: Long) {
-        viewModelScope.launch { actions.quoteSeen(epochDay) }
+    fun quoteSeen(epochDay: Long, plan: String? = null) {
+        viewModelScope.launch { actions.quoteSeen(epochDay, plan) }
     }
 
     fun setListenForWick(on: Boolean) {

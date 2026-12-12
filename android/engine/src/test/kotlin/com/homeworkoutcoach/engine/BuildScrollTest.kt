@@ -37,7 +37,8 @@ class BuildScrollTest {
             BuildDay(ago(1), mapOf("work" to 90), 0),
             BuildDay(today, mapOf("study" to 30), 10),
         )
-        assertEquals(Streak(3, todayDone = true), BuildScroll.mainStreak(today, since, d))
+        // Tuesday's loss is this week's spare day; Monday (nothing) is a second miss and ends it.
+        assertEquals(Streak(3, todayDone = true, spareUsedThisWeek = true), BuildScroll.mainStreak(today, since, d))
     }
 
     @Test
@@ -47,7 +48,7 @@ class BuildScrollTest {
             BuildDay(ago(1), mapOf("work" to 90), 0),
             BuildDay(today, mapOf("study" to 5), 10),
         )
-        assertEquals(Streak(2, todayDone = false), BuildScroll.mainStreak(today, since, d))
+        assertEquals(Streak(2, todayDone = false, spareUsedThisWeek = true), BuildScroll.mainStreak(today, since, d))
     }
 
     @Test
@@ -85,14 +86,37 @@ class BuildScrollTest {
     }
 
     @Test
-    fun aMissedWorkoutEndsTheFitStreak() {
+    fun aSecondMissedWorkoutInAWeekEndsTheFitStreak() {
         val d = days(
+            BuildDay(ago(4), workoutPlanned = true),
             BuildDay(ago(3), workoutPlanned = true),
             BuildDay(ago(2), workoutPlanned = true, workedOut = true),
             BuildDay(ago(1)),
             BuildDay(today, workoutPlanned = true),
         )
-        assertEquals(Streak(2, todayDone = false), BuildScroll.areaStreak(fit, today, since, d))
+        assertEquals(Streak(2, todayDone = false, spareUsedThisWeek = true), BuildScroll.areaStreak(fit, today, since, d))
+    }
+
+    @Test
+    fun oneMissedDayAWeekIsSpared() {
+        // Won every day for three weeks except one day in each week: the streak goes on through all of them.
+        val missed = setOf(ago(2), ago(9), ago(16))
+        val d = { date: LocalDate -> BuildDay(date, if (date in missed) emptyMap() else mapOf("study" to 40), 10) }
+        assertEquals(Streak(18, todayDone = true, spareUsedThisWeek = true), BuildScroll.mainStreak(today, today.minusDays(20), d))
+    }
+
+    @Test
+    fun twoMissedDaysInOneWeekEndTheStreak() {
+        val missed = setOf(ago(1), ago(3))
+        val d = { date: LocalDate -> BuildDay(date, if (date in missed) emptyMap() else mapOf("study" to 40), 10) }
+        // Today and Wednesday count; Thursday is spared; Tuesday is the second miss this week.
+        assertEquals(Streak(2, todayDone = true, spareUsedThisWeek = true), BuildScroll.mainStreak(today, since, d))
+    }
+
+    @Test
+    fun noSpareIsUsedWhileNothingIsMissed() {
+        val d = { date: LocalDate -> BuildDay(date, mapOf("study" to 40), 10) }
+        assertEquals(Streak(5, todayDone = true), BuildScroll.mainStreak(today, today.minusDays(4), d))
     }
 
     @Test

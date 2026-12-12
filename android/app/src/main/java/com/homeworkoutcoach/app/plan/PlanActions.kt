@@ -163,7 +163,16 @@ class PlanActions(
     suspend fun setTheme(mode: ThemeMode) = settings.update { it.copy(theme = mode) }
 
     /** The morning line was seen on [epochDay]; it shows again tomorrow. */
-    suspend fun quoteSeen(epochDay: Long) = settings.update { it.copy(quoteEpochDay = epochDay) }
+    suspend fun quoteSeen(epochDay: Long, plan: String? = null) = settings.update {
+        val clean = plan?.trim()?.take(PLAN_MAX)?.takeIf { p -> p.isNotEmpty() }
+        if (clean == null) it.copy(quoteEpochDay = epochDay) else it.copy(quoteEpochDay = epochDay, dayPlan = clean, planEpochDay = epochDay)
+    }
+
+    /** Sets (or clears, when blank) today's plan. */
+    suspend fun setDayPlan(epochDay: Long, plan: String) = settings.update {
+        val clean = plan.trim().take(PLAN_MAX).takeIf { p -> p.isNotEmpty() }
+        it.copy(dayPlan = clean, planEpochDay = clean?.let { epochDay })
+    }
 
     suspend fun setListenForWick(on: Boolean) = settings.update { it.copy(listenForWick = on) }
 
@@ -171,3 +180,6 @@ class PlanActions(
         if (states.isNotEmpty()) training.putExerciseStates(states)
     }
 }
+
+/** The longest plan for the day, in characters. */
+const val PLAN_MAX = 120

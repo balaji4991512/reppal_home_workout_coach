@@ -103,6 +103,9 @@ data class UserSettings(
     val activeBreak: ActiveBreak? = null,
     /** The day (epoch day) the morning line was last shown; it shows on the first open of each day. */
     val quoteEpochDay: Long? = null,
+    /** The plan written for [planEpochDay] ("Study 30 minutes at 7 pm"); shown on Today that day only. */
+    val dayPlan: String? = null,
+    val planEpochDay: Long? = null,
 ) {
     fun equipment(): Equipment = Equipment(bench, dumbbellsKg.toSet())
 

@@ -34,8 +34,11 @@ enum class DayMark {
     OFF,
 }
 
-/** A streak: [days] in a row, and whether today is already in it ([todayDone]) or still to do. */
-data class Streak(val days: Int, val todayDone: Boolean)
+/**
+ * A streak: [days] counted, whether today is already in it ([todayDone]) or still to do, and whether this week's spare
+ * day has gone on a miss.
+ */
+data class Streak(val days: Int, val todayDone: Boolean, val spareUsedThisWeek: Boolean = false)
 
 /** Build against scroll, and the streaks that come from it. */
 object BuildScroll {
@@ -65,20 +68,27 @@ object BuildScroll {
     fun areaStreak(area: Area, today: LocalDate, since: LocalDate, day: (LocalDate) -> BuildDay): Streak =
         streak(today, since) { d -> mark(area, day(d)) }
 
-    /** Today counts once met; until then the streak runs to yesterday, as today is not over. */
+    private fun weekOf(d: LocalDate): LocalDate = d.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+
+    /**
+     * Today counts once met; until then the streak runs to yesterday, as today is not over. One missed day in each
+     * week (Monday to Sunday) is a spare day: it neither counts nor breaks the streak, as missing once does not undo
+     * a habit while a broken streak makes people give up. A second miss in the same week ends it.
+     */
     private fun streak(today: LocalDate, since: LocalDate, mark: (LocalDate) -> DayMark): Streak {
         val todayMark = mark(today)
         var count = if (todayMark == DayMark.MET) 1 else 0
+        val spared = mutableSetOf<LocalDate>()
         var d = today.minusDays(1)
         while (!d.isBefore(since)) {
             when (mark(d)) {
                 DayMark.MET -> count++
                 DayMark.OFF -> Unit
-                DayMark.MISSED -> break
+                DayMark.MISSED -> if (!spared.add(weekOf(d))) break
             }
             d = d.minusDays(1)
         }
-        return Streak(count, todayMark == DayMark.MET)
+        return Streak(count, todayMark == DayMark.MET, spareUsedThisWeek = count > 0 && weekOf(today) in spared)
     }
 }
 
@@ -107,6 +117,12 @@ enum class GateAction {
 object Earn {
     private const val MINUTE = 60_000L
     const val RETURN_GRACE_MS = 60_000L
+
+    /**
+     * Seconds before "Open" works on the prompt. A short forced pause before a chosen app opens cut how often people
+     * opened it (the one sec field study, PNAS 2023, used 10 seconds); building and leaving work at once.
+     */
+    const val OPEN_WAIT_SECONDS = 10
 
     /** Scroll time earned by [builtMinutes], in proportion (30 minutes earn 5, so an hour earns 10 and one minute earns 10 seconds). */
     fun earnedMillis(builtMinutes: Int, rules: EarnRules = EarnRules()): Long =

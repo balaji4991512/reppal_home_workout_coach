@@ -80,8 +80,11 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     var adding by remember { mutableStateOf(false) }
     var log by remember { mutableStateOf(false) }
 
+    var editingPlan by remember { mutableStateOf(false) }
+    PlanLine(u.plan) { editingPlan = true }
     StreakCard(u.summary, onBuilt = { vm.loadItems(); log = true })
     if (!u.setUp) SetupCard(u, onPick = { picking = true })
+    if (u.setUp && u.guardStuck) GuardStuck()
     AreaRow(u.summary)
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AccentButton("Focus", onFocus, Modifier.weight(1f), icon = AppIcons.Timer)
@@ -97,6 +100,7 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     }
 
     if (picking) AppPicker(vm, u.apps, onDone = { picking = false })
+    if (editingPlan) PlanEditor(u.plan.orEmpty(), onSave = { vm.setPlan(it); editingPlan = false }, onDismiss = { editingPlan = false })
     if (log) BuildLog(vm, onAdd = { adding = true }, onDone = { log = false })
     if (adding) AddTimeSheet(onSave = { area, minutes, ago -> vm.addTime(area, minutes, ago); adding = false }, onDismiss = { adding = false })
 }
@@ -112,6 +116,7 @@ private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
             Column(Modifier.padding(start = 12.dp)) {
                 Text("${s.main.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 44.sp, lineHeight = 46.sp))
                 Small(if (s.main.days == 1) "day building more than scrolling" else "days building more than scrolling")
+                if (s.main.spareUsedThisWeek) Small("Spare day used this week. One more miss ends it.")
             }
         }
         Text(
@@ -166,6 +171,7 @@ private fun AreaRow(s: BuildSummary) {
                 Text(area.name, color = c.fg, style = AppTheme.type.bodyStrong)
                 Text("🔥 ${streak.days}", color = if (streak.todayDone) c.fg else c.mut, style = AppTheme.type.h2.copy(fontSize = 20.sp))
                 Small(need)
+                if (streak.spareUsedThisWeek) Small("Spare used")
             }
         }
     }
@@ -340,5 +346,54 @@ private fun ReadableBars() {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light
         }
+    }
+}
+
+/** Today's plan, written on the morning screen; tap to write or change it. */
+@Composable
+private fun PlanLine(plan: String?, onEdit: () -> Unit) {
+    val c = AppTheme.colors
+    Row(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.soft)
+            .clickable(role = Role.Button, onClickLabel = "Change today's plan", onClick = onEdit).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("📝", fontSize = 18.sp)
+        Column(Modifier.padding(start = 10.dp).weight(1f)) {
+            Small("Today's plan")
+            Text(plan ?: "Write what, when and where", color = if (plan == null) c.mut else c.fg, style = AppTheme.type.body)
+        }
+    }
+}
+
+@Composable
+private fun PlanEditor(current: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    val c = AppTheme.colors
+    var text by remember { mutableStateOf(current) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = c.bg,
+        title = { Text("Today's plan", color = c.fg, style = AppTheme.type.h2) },
+        text = {
+            com.homeworkoutcoach.app.ui.components.Field(
+                text, { text = it.take(com.homeworkoutcoach.app.plan.PLAN_MAX) }, "What, when, where: study 30 min at 7 pm at my desk",
+            )
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(text) }) { Text("Save", color = c.fg) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel", color = c.fg) } },
+    )
+}
+
+/** The guard is switched on but Android has not started it (this can happen after an update). */
+@Composable
+private fun GuardStuck() {
+    val c = AppTheme.colors
+    val context = LocalContext.current
+    Column(
+        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.tintPeach)
+            .clickable(role = Role.Button) { ScrollGuard.openSettings(context) }.padding(16.dp),
+    ) {
+        Text("The scroll guard isn't running", color = c.fg, style = AppTheme.type.bodyStrong)
+        Small("Android sometimes stops it after an update. Tap here, open Wick scroll guard, and turn it off and on again.")
     }
 }

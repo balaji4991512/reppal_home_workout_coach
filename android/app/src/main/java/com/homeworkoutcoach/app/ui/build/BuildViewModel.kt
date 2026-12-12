@@ -23,6 +23,10 @@ data class BuildUi(
     val usageAccess: Boolean,
     val guardOn: Boolean,
     val apps: List<String>,
+    /** Today's plan from the morning screen, if one was written. */
+    val plan: String? = null,
+    /** Switched on in Android settings but not running (Android can leave it stuck after an update). */
+    val guardStuck: Boolean = false,
 ) {
     val setUp: Boolean get() = usageAccess && guardOn && apps.isNotEmpty()
 }
@@ -44,7 +48,16 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
     fun refresh() {
         viewModelScope.launch {
             val s = c.settings.settings.first()
-            _ui.value = BuildUi(tracker.summary(), ScrollMeter.hasAccess(app), ScrollGuard.isOn(app), s.scrollApps)
+            val today = java.time.LocalDate.now().toEpochDay()
+            val plan = s.dayPlan.takeIf { s.planEpochDay == today }
+            val on = ScrollGuard.isOn(app)
+            _ui.value = BuildUi(tracker.summary(), ScrollMeter.hasAccess(app), on, s.scrollApps, plan, guardStuck = on && ScrollGuard.instance == null)
+        }
+    }
+
+    fun setPlan(text: String) {
+        viewModelScope.launch {
+            c.actions.setDayPlan(java.time.LocalDate.now().toEpochDay(), text)
         }
     }
 

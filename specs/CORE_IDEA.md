@@ -17,11 +17,16 @@ journal, planning); the enemy is mindless time in the apps you choose.
   - Fit: a workout on a planned workout day; a planned rest day counts as met.
   - Study: 30 minutes a day.
   - Work: 2 hours on weekdays; weekends are left out.
-- A missed day ends that streak. (Spare days or rest marks may come later; decided when the streaks are built.)
+- **Spare day:** one missed day in each week (Monday to Sunday) neither counts nor breaks a streak; a second miss in
+  the same week ends it. Today shows "Spare day used this week". (Missing once does not undo a habit, Lally 2010; a
+  broken streak makes people give up, Silverman and Barasch 2023.)
 
 ## Catch the urge
 Opening a mindless app shows Wick first, for a moment: today's Build and Scroll, your earned balance, and three
-choices: start a focus session, start a workout, or open the app anyway (if there is earned time left).
+choices: start a focus session, start a workout, or open the app anyway (if there is earned time left). "Open" works
+only after a 10-second wait ("Take a breath. Do you still want to?"); building and leaving work at once. (A 10-second
+pause before chosen apps cut openings by 57% in the one sec field study, PNAS 2023.) If the guard is switched on but
+Android has not started it, Today says so and how to fix it.
 
 ## Earn your scroll
 - Building earns scroll time: **30 minutes of building earns 5 minutes** (an hour earns 10) in the mindless apps (any area counts).
@@ -53,9 +58,11 @@ which app opens. Both are granted in Android settings, and nothing leaves the ph
   streaks, and the way to start building (focus, workout, add time). The other tools stay, reached from there.
 - Publishing (name, store rules, signing) waits until the app works.
 
-## The morning line
-The first time Wick opens each day it shows one short line (written for Wick, not quoted from anyone), the date and
-"Let's build". The same line all day; the next day the next one. A short video may take its place later.
+## The morning line and plan
+The first time Wick opens each day it shows one short line (written for Wick, not quoted from anyone), the date, and
+"My plan for today": one line saying what, when and where ("Study 30 min at 7 pm at my desk"), up to 120 characters,
+optional. The plan shows at the top of Today that day and can be changed there. (Plans that say when and where are
+far more likely to be carried out than intentions alone.) A short video may take the line's place later.
 
 ## Open questions (next)
 - What the main screen shows, and how the streaks look.
