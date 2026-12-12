@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -77,8 +78,9 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     val u = ui ?: return
     var picking by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
+    var log by remember { mutableStateOf(false) }
 
-    StreakCard(u.summary)
+    StreakCard(u.summary, onBuilt = { vm.loadItems(); log = true })
     if (!u.setUp) SetupCard(u, onPick = { picking = true })
     AreaRow(u.summary)
     Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -95,11 +97,12 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     }
 
     if (picking) AppPicker(vm, u.apps, onDone = { picking = false })
+    if (log) BuildLog(vm, onAdd = { adding = true }, onDone = { log = false })
     if (adding) AddTimeSheet(onSave = { area, minutes, ago -> vm.addTime(area, minutes, ago); adding = false }, onDismiss = { adding = false })
 }
 
 @Composable
-private fun StreakCard(s: BuildSummary) {
+private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
     val c = AppTheme.colors
     Column(
         Modifier.padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(c.accentSoft).padding(20.dp),
@@ -121,7 +124,10 @@ private fun StreakCard(s: BuildSummary) {
         )
         // Build against scroll, side by side.
         val most = maxOf(s.builtMinutes, s.scrollMinutes, 1).toFloat()
-        Bar("Built", s.builtMinutes, s.builtMinutes / most, c.accent)
+        Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt)) {
+            Bar("Built", s.builtMinutes, s.builtMinutes / most, c.accent)
+            Text("See or change today's building ›", color = c.accent, style = AppTheme.type.small, modifier = Modifier.padding(top = 4.dp))
+        }
         Bar("Scrolled", s.scrollMinutes, s.scrollMinutes / most, c.coral)
         Text(
             "${GateActivity.clock(s.balanceMillis)} of scrolling left · 25 min building earns 5",
@@ -214,6 +220,7 @@ private fun AppPicker(vm: BuildViewModel, picked: List<String>, onDone: () -> Un
         onDismissRequest = onDone,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
+        ReadableBars()
         Column(Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
             H2("Your scroll apps", top = 8.dp)
             Small("Time in these is scrolling. Wick shows up when they open, and blocks them when your earned time runs out.")
@@ -261,7 +268,9 @@ private fun AddTimeSheet(onSave: (String, Int, Int) -> Unit, onDismiss: () -> Un
                 BuildScroll.starterAreas.forEach { a -> Chip(a.name, area == a.id, { area = a.id }, Modifier.weight(1f), small = true) }
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(15, 30, 45, 60, 90, 120).forEach { m -> Chip(GateActivity.minutes(m), minutes == m, { minutes = m }, Modifier.weight(1f), small = true) }
+                listOf(15 to "15m", 30 to "30m", 45 to "45m", 60 to "1h", 90 to "1½h", 120 to "2h").forEach { (m, label) ->
+                    Chip(label, minutes == m, { minutes = m }, Modifier.weight(1f), small = true)
+                }
             }
             Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("Today", ago == 0, { ago = 0 }, Modifier.weight(1f), small = true)
@@ -269,6 +278,67 @@ private fun AddTimeSheet(onSave: (String, Int, Int) -> Unit, onDismiss: () -> Un
             }
             PrimaryButton("Add ${GateActivity.minutes(minutes)}", { onSave(area, minutes, ago) })
             Box(Modifier.height(24.dp))
+        }
+    }
+}
+
+/** Today's building, each piece with its minutes: change them (5 at a time), or remove time added by hand. */
+@Composable
+private fun BuildLog(vm: BuildViewModel, onAdd: () -> Unit, onDone: () -> Unit) {
+    val c = AppTheme.colors
+    val items by vm.items.collectAsStateWithLifecycle()
+    val time = java.time.format.DateTimeFormatter.ofPattern("h:mm a")
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDone,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        ReadableBars()
+        Column(Modifier.fillMaxSize().background(c.bg).safeDrawingPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            H2("Today's building", top = 8.dp)
+            Small("Fix a time that is wrong. Focus sessions and workouts count from Wick's own timers; time added by hand can be removed.")
+            if (items.isEmpty()) Small("Nothing built yet today.", Modifier.padding(top = 16.dp))
+            LazyColumn(Modifier.weight(1f).padding(top = 8.dp)) {
+                items(items, key = { it.kind.name + it.id }) { item ->
+                    Column(Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.soft).padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("${item.title} · ${item.areaName}", color = c.fg, style = AppTheme.type.bodyStrong)
+                                Small(java.time.Instant.ofEpochMilli(item.atMillis).atZone(java.time.ZoneId.systemDefault()).format(time))
+                            }
+                            if (item.kind == com.homeworkoutcoach.app.build.BuildItem.Kind.ADDED) {
+                                Text(
+                                    "Remove", color = c.bad, style = AppTheme.type.small,
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.remove(item) }.padding(8.dp),
+                                )
+                            }
+                        }
+                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Chip("− 5", false, { vm.setMinutes(item, item.minutes - 5) }, small = true)
+                            Text(
+                                GateActivity.minutes(item.minutes), color = c.fg, style = AppTheme.type.h2.copy(fontSize = 20.sp),
+                                modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
+                            Chip("+ 5", false, { vm.setMinutes(item, item.minutes + 5) }, small = true)
+                        }
+                    }
+                }
+            }
+            PrimaryButton("+ Add time built away from Wick", { onAdd() }, alt = true)
+            PrimaryButton("Done", onDone)
+        }
+    }
+}
+
+/** A full-page dialog draws under the status bar: dark icons on a light page, light ones on a dark page. */
+@Composable
+private fun ReadableBars() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val light = AppTheme.colors.bg.luminance() > 0.5f
+    androidx.compose.runtime.SideEffect {
+        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
         }
     }
 }

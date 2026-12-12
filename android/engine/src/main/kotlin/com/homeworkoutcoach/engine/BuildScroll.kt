@@ -118,6 +118,12 @@ object Earn {
         return (total - scrolledMillis).coerceAtLeast(0)
     }
 
+    /**
+     * Where today's scroll time is counted from: the start of the day, or later if scroll tracking began during it
+     * ([since]), so scrolling before Wick was set up is not held against the day.
+     */
+    fun scrollCountedFrom(startOfDay: Long, since: Long?): Long = maxOf(startOfDay, since ?: startOfDay)
+
     fun canUseEmergency(used: Int, rules: EarnRules = EarnRules()): Boolean = used < rules.emergenciesPerDay
 
     /**

@@ -49,11 +49,43 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
     }
 
     fun addTime(areaId: String, minutes: Int, daysAgo: Int) {
-        viewModelScope.launch { tracker.addTime(areaId, minutes, daysAgo) }
+        viewModelScope.launch {
+            tracker.addTime(areaId, minutes, daysAgo)
+            _items.value = tracker.todayItems()
+        }
     }
 
     fun setApps(pkgs: List<String>) {
-        viewModelScope.launch { c.settings.update { it.copy(scrollApps = pkgs.distinct()) } }
+        viewModelScope.launch {
+            c.settings.update {
+                // Scroll time counts from the first pick, so scrolling before setting Wick up is not held against today.
+                val since = it.scrollSinceMillis ?: if (pkgs.isNotEmpty()) System.currentTimeMillis() else null
+                it.copy(scrollApps = pkgs.distinct(), scrollSinceMillis = since)
+            }
+        }
+    }
+
+    private val _items = MutableStateFlow<List<com.homeworkoutcoach.app.build.BuildItem>>(emptyList())
+    val items: StateFlow<List<com.homeworkoutcoach.app.build.BuildItem>> = _items
+
+    fun loadItems() {
+        viewModelScope.launch { _items.value = tracker.todayItems() }
+    }
+
+    fun setMinutes(item: com.homeworkoutcoach.app.build.BuildItem, minutes: Int) {
+        viewModelScope.launch {
+            tracker.setMinutes(item, minutes)
+            _items.value = tracker.todayItems()
+            refresh()
+        }
+    }
+
+    fun remove(item: com.homeworkoutcoach.app.build.BuildItem) {
+        viewModelScope.launch {
+            tracker.remove(item)
+            _items.value = tracker.todayItems()
+            refresh()
+        }
     }
 
     /** The apps on the home screen, the usual scrolling ones first. */

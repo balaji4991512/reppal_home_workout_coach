@@ -13,6 +13,9 @@ interface BuildRepository {
 
     suspend fun delete(id: Long)
 
+    /** Changes the minutes of entry [id]. */
+    suspend fun setMinutes(id: Long, minutes: Int)
+
     /** Minutes in the picked apps, by epoch day. */
     fun scrollDays(): Flow<Map<Long, Int>>
 

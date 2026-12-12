@@ -288,6 +288,9 @@ class InMemoryBuildRepository : com.homeworkoutcoach.app.data.BuildRepository {
 
     override suspend fun delete(id: Long) = entries.update { list -> list.filterNot { it.id == id } }
 
+    override suspend fun setMinutes(id: Long, minutes: Int) =
+        entries.update { list -> list.map { if (it.id == id) it.copy(minutes = minutes) else it } }
+
     override fun scrollDays(): Flow<Map<Long, Int>> = scroll
 
     override suspend fun saveScrollDay(epochDay: Long, minutes: Int) = scroll.update { it + (epochDay to minutes) }

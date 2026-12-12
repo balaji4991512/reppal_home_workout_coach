@@ -18,6 +18,8 @@ class RoomBuildRepository(private val db: TrainingDatabase) : BuildRepository {
 
     override suspend fun delete(id: Long) = dao.delete(id)
 
+    override suspend fun setMinutes(id: Long, minutes: Int) = dao.setMinutes(id, minutes)
+
     override fun scrollDays(): Flow<Map<Long, Int>> = dao.observeScrollDays().map { rows -> rows.associate { it.epochDay to it.minutes } }
 
     override suspend fun saveScrollDay(epochDay: Long, minutes: Int) = dao.upsertScrollDay(ScrollDayEntity(epochDay, minutes))

@@ -92,6 +92,8 @@ data class UserSettings(
     val listenForWick: Boolean = false,
     /** Package names of the apps picked as mindless (scroll). */
     val scrollApps: List<String> = emptyList(),
+    /** When scroll apps were first picked (millis); scrolling before it is not counted. */
+    val scrollSinceMillis: Long? = null,
     /** The first day build and scroll were counted (epoch day); streaks do not reach before it. */
     val buildSinceEpochDay: Long? = null,
     /** The day [emergenciesUsed] counts for (epoch day). */

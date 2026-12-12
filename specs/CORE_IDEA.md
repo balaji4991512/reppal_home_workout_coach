@@ -41,7 +41,10 @@ which app opens. Both are granted in Android settings, and nothing leaves the ph
 - **Build time comes from:** focus sessions tagged with an area (the session's minutes), workouts (Fit; from when the
   workout was opened to when it was saved; older workouts without a length count 30 minutes), and time added by hand
   ("+ Add time": area, minutes, today or yesterday).
-- **Scroll time:** today's time on screen in the picked apps, from Android's usage stats.
+- **Scroll time:** today's time on screen in the picked apps, from Android's usage stats. It counts from when the
+  scroll apps were first picked, so scrolling before Wick was set up is not held against that day.
+- **Correcting:** tapping Built opens "Today's building": each focus session, workout and time added by hand, with
+  its minutes to change 5 at a time; time added by hand can also be removed.
 - **Catching and blocking** use the accessibility service only. Android lets an app with a running accessibility service
   show its own screen over another app, so "Display over other apps" is not needed.
 - **The prompt** shows each time a picked app opens, unless it was left less than a minute ago. "Open anyway" lets it

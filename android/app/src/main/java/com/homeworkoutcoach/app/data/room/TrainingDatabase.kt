@@ -261,6 +261,9 @@ interface BuildDao {
     @Query("DELETE FROM build_entry WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("UPDATE build_entry SET minutes = :minutes WHERE id = :id")
+    suspend fun setMinutes(id: Long, minutes: Int)
+
     @Query("SELECT * FROM scroll_day")
     fun observeScrollDays(): Flow<List<ScrollDayEntity>>
 

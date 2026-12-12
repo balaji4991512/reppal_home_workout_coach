@@ -112,6 +112,14 @@ class BuildScrollTest {
     }
 
     @Test
+    fun scrollingBeforeSetUpDoesNotCount() {
+        assertEquals(1_000L, Earn.scrollCountedFrom(1_000, null))
+        assertEquals(5_000L, Earn.scrollCountedFrom(1_000, 5_000))
+        // Set up on an earlier day: the whole of today counts.
+        assertEquals(1_000L, Earn.scrollCountedFrom(1_000, 200))
+    }
+
+    @Test
     fun twoEmergenciesADay() {
         assertTrue(Earn.canUseEmergency(0))
         assertTrue(Earn.canUseEmergency(1))
