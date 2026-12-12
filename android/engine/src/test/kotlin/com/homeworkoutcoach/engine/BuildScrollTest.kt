@@ -120,16 +120,18 @@ class BuildScrollTest {
     }
 
     @Test
-    fun anHourOfBuildingEarnsTenMinutesOfScrolling() {
-        assertEquals(10 * 60_000L, Earn.earnedMillis(60))
-        assertEquals(5 * 60_000L, Earn.earnedMillis(30))
-        assertEquals(10_000L, Earn.earnedMillis(1))
+    fun oneFocusSessionOfTwentyFiveMinutesEarnsFiveOfScrolling() {
+        assertEquals(5 * 60_000L, Earn.earnedMillis(25))
+        assertEquals(12 * 60_000L, Earn.earnedMillis(60))
+        assertEquals(12_000L, Earn.earnedMillis(1))
+        // The same 25/5 as a session and its break.
+        assertEquals(Focus.breakMinutes(25).toLong() * 60_000L, Earn.earnedMillis(25))
     }
 
     @Test
     fun theBalanceIsTheFreeTimePlusEarnedLessUsed() {
         // 10 free + 5 earned - 3 used = 12 minutes.
-        assertEquals(12 * 60_000L, Earn.balanceMillis(30, 3 * 60_000L, 0))
+        assertEquals(12 * 60_000L, Earn.balanceMillis(25, 3 * 60_000L, 0))
         assertEquals(0L, Earn.balanceMillis(0, 15 * 60_000L, 0))
         // An emergency adds 2 minutes.
         assertEquals(60_000L, Earn.balanceMillis(0, 11 * 60_000L, 1))

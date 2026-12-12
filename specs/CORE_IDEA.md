@@ -29,7 +29,7 @@ pause before chosen apps cut openings by 57% in the one sec field study, PNAS 20
 Android has not started it, Today says so and how to fix it.
 
 ## Earn your scroll
-- Building earns scroll time: **30 minutes of building earns 5 minutes** (an hour earns 10) in the mindless apps (any area counts).
+- Building earns scroll time: **25 minutes of building earns 5 minutes** (an hour earns 12): the same 25/5 as a focus session and its break in the mindless apps (any area counts).
 - Each day starts with a small free allowance of **10 minutes**.
 - The balance runs down while a mindless app is open. **At zero, the app is blocked**: Wick covers it and offers the
   same three choices, without "open anyway". It opens again once more time is earned.

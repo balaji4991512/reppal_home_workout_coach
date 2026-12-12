@@ -94,7 +94,8 @@ object BuildScroll {
 
 /** How much scroll time building earns. */
 data class EarnRules(
-    val buildMinutes: Int = 30,
+    /** 25 minutes of building earns 5 of scrolling: the same 25/5 as a focus session and its break. */
+    val buildMinutes: Int = 25,
     val earnsMinutes: Int = 5,
     val freeMinutes: Int = 10,
     val emergencyMinutes: Int = 2,
@@ -124,7 +125,7 @@ object Earn {
      */
     const val OPEN_WAIT_SECONDS = 10
 
-    /** Scroll time earned by [builtMinutes], in proportion (30 minutes earn 5, so an hour earns 10 and one minute earns 10 seconds). */
+    /** Scroll time earned by [builtMinutes], in proportion (25 minutes earn 5, so an hour earns 12 and one minute earns 12 seconds). */
     fun earnedMillis(builtMinutes: Int, rules: EarnRules = EarnRules()): Long =
         builtMinutes * MINUTE * rules.earnsMinutes / rules.buildMinutes
 

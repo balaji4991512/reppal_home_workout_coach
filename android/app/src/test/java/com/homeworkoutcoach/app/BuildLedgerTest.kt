@@ -82,8 +82,8 @@ class BuildLedgerTest {
         assertEquals(20, s.scrollMinutes)
         assertTrue(s.won)
         assertEquals(Streak(2, true), s.main)
-        // 10 free + 15 earned (90 min at 30 for 5) + 2 emergency - 20 used = 7 minutes.
-        assertEquals(7 * 60_000L, s.balanceMillis)
+        // 10 free + 18 earned (90 min at 25 for 5) + 2 emergency - 20 used = 10 minutes.
+        assertEquals(10 * 60_000L, s.balanceMillis)
         assertEquals(1, s.emergenciesLeft)
         val byName = s.areas.associate { it.first.name to it.second }
         assertEquals(Streak(2, true), byName["Fit"])
