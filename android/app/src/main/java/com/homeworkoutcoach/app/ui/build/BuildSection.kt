@@ -100,7 +100,7 @@ fun BuildSection(
     PlanRow(u.plan) { editingPlan = true }
     BalanceCard(u.summary, onBuilt = openLog, onInfo = { info = true })
     if (!u.setUp) SetupCard(u, onPick = { picking = true })
-    if (u.setUp && u.guardStuck) GuardStuck()
+    if (u.setUp && u.guardStuck) GuardStuck { vm.startGuard() }
     JourneyRow(u.summary, onViewAll)
     if (u.setUp) BlockedLine(u.apps.size) { picking = true }
     HomeActions(onFocus, onWorkout, onAdd = { adding = true })
@@ -124,7 +124,7 @@ private fun SetupCard(u: BuildUi, onPick: () -> Unit) {
             val withPkg = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
             runCatching { context.startActivity(withPkg) }.onFailure { context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)) }
         }
-        Step(3, "Turn on Wick scroll guard", "In Accessibility, under Downloaded apps", u.guardOn) { ScrollGuard.openSettings(context) }
+        Step(3, "Allow Display over other apps", "So Wick can step in when a blocked app opens", u.guardOn) { ScrollGuard.openSettings(context) }
     }
 }
 
@@ -359,17 +359,17 @@ private fun PlanEditor(current: String, onSave: (String) -> Unit, onDismiss: () 
     )
 }
 
-/** The guard is switched on but Android has not started it (this can happen after an update). */
+/** Everything is allowed but the guard is not running (Android stopped it, or it could not start). Tap to start it. */
 @Composable
-private fun GuardStuck() {
+private fun GuardStuck(onStart: () -> Unit) {
     val c = AppTheme.colors
     val context = LocalContext.current
     Column(
         Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(c.tintPeach)
-            .clickable(role = Role.Button) { ScrollGuard.openSettings(context) }.padding(16.dp),
+            .clickable(role = Role.Button) { onStart() }.padding(16.dp),
     ) {
         Text("The scroll guard isn't running", color = c.fg, style = AppTheme.type.bodyStrong)
-        Small("Android sometimes stops it after an update. Tap here, open Wick scroll guard, and turn it off and on again.")
+        Small("Android stopped it. Tap here to start it again.")
     }
 }
 

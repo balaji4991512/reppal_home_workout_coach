@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** An app that can be picked as scrolling. */
@@ -55,7 +56,12 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
             val today = java.time.LocalDate.now().toEpochDay()
             val plan = s.dayPlan.takeIf { s.planEpochDay == today }
             val on = ScrollGuard.isOn(app)
-            _ui.value = BuildUi(tracker.summary(), ScrollMeter.hasAccess(app), on, s.scrollApps, plan, guardStuck = on && ScrollGuard.instance == null)
+            val access = ScrollMeter.hasAccess(app)
+            ScrollGuard.startIfReady(app, s.scrollApps)
+            _ui.value = BuildUi(
+                tracker.summary(), access, on, s.scrollApps, plan,
+                guardStuck = on && access && s.scrollApps.isNotEmpty() && ScrollGuard.instance == null,
+            )
         }
     }
 
@@ -74,6 +80,15 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
         }
     }
 
+    /** Starts the scroll guard again (the "isn't running" card). */
+    fun startGuard() {
+        viewModelScope.launch {
+            ScrollGuard.startIfReady(app, c.settings.settings.first().scrollApps)
+            delay(600)
+            refresh()
+        }
+    }
+
     fun setApps(pkgs: List<String>) {
         viewModelScope.launch {
             c.settings.update {
@@ -81,6 +96,7 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
                 val since = it.scrollSinceMillis ?: if (pkgs.isNotEmpty()) System.currentTimeMillis() else null
                 it.copy(scrollApps = pkgs.distinct(), scrollSinceMillis = since)
             }
+            ScrollGuard.startIfReady(app, pkgs)
         }
     }
 

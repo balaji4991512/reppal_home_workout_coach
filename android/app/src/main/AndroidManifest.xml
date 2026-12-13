@@ -18,6 +18,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
+    <!-- The scroll guard: shows the gate over a blocked app, and keeps running with its own quiet notification. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <!-- Reading the Bluetooth scale. It broadcasts weights; the app only listens and never connects. -->
     <uses-permission
         android:name="android.permission.BLUETOOTH_SCAN"
@@ -78,16 +82,22 @@
             android:taskAffinity="com.homeworkoutcoach.app.gate"
             android:theme="@android:style/Theme.Material.Light.NoActionBar" />
 
+        <!-- The scroll guard: reads which app is in front from usage events and shows the gate over picked apps.
+             A special-use foreground service because Android has no type for an app blocker. -->
         <service
             android:name=".build.ScrollGuard"
             android:exported="false"
-            android:label="@string/scroll_guard_name"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/scroll_guard" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Blocks the apps the user picked once their earned screen time runs out (digital wellbeing)." />
         </service>
+        <receiver android:name=".build.ScrollGuardStarter" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".focus.FocusAlarmReceiver" android:exported="false" />
         <receiver android:name=".focus.BreakAlarmReceiver" android:exported="false" />

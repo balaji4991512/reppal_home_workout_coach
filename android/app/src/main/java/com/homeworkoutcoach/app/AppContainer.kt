@@ -40,6 +40,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** App-wide singletons, built once. Plain constructor wiring; no DI framework needed at this size. */
@@ -80,6 +81,10 @@ class HomeWorkoutCoachApp : Application() {
         val taskReminders = TaskReminders(this)
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             container.tasks.tasks().collect { taskReminders.sync(it) }
+        }
+        // The scroll guard, if it is set up and Android is not running it (Wick's process was started again).
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            com.homeworkoutcoach.app.build.ScrollGuard.startIfReady(this@HomeWorkoutCoachApp, container.settings.settings.first().scrollApps)
         }
     }
 }
