@@ -283,10 +283,12 @@ private fun ColumnScope.BlockedAppsBody(vm: BuildViewModel, picked: List<String>
     H2("Blocked apps", top = 8.dp)
     Small("Wick shows up when these open and blocks them when your earned time runs out. Calls, messages, mail, work and money apps are left open.")
     com.homeworkoutcoach.app.ui.components.Field(query, { query = it }, "Search apps", Modifier.padding(top = 12.dp))
+    val all = remember { vm.defaultBlocked().toSet() }
+    val allBlocked = chosen.isNotEmpty() && chosen.containsAll(all)
     Text(
-        "Block all except essentials", color = c.accent, style = AppTheme.type.label,
+        if (allBlocked) "Unblock all" else "Block all except essentials", color = c.accent, style = AppTheme.type.label,
         modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
-            chosen = vm.defaultBlocked().toSet()
+            chosen = if (allBlocked) emptySet() else all
             vm.setApps(chosen.toList())
         }.padding(vertical = 8.dp),
     )
