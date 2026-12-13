@@ -106,38 +106,8 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
     val c = AppTheme.colors
     val context = LocalContext.current
 
-    // What is being set up for the next session.
-    var minutes by rememberSaveable { mutableStateOf(25) }
-    var custom by rememberSaveable { mutableStateOf(false) }
-    var customText by rememberSaveable { mutableStateOf("") }
-    var task by rememberSaveable { mutableStateOf<String?>(null) }
-    var tag by rememberSaveable { mutableStateOf<String?>(null) }
-    // A session counts as building only under an area's name, so it starts on the area used last (Study at first).
-    var tagChosen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!tagChosen) {
-            tag = s.tags.firstOrNull { FocusAreas.counts(it) } ?: "Study"
-            tagChosen = true
-        }
-    }
     // The finished session whose name is being changed.
     var editing by remember { mutableStateOf<SessionRowUi?>(null) }
-    var problem by rememberSaveable { mutableStateOf<String?>(null) }
-    // The sheet open for choosing a tag or a planner task, if any.
-    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
-
-    fun begin() = vm.start(minutes, task, tag)
-    // Android 13 and up asks before a notification can show. The timer starts either way.
-    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
-    fun startTimer() {
-        val length = if (custom) customText.trim().toIntOrNull() else minutes
-        problem = Focus.problem(length)
-        if (problem != null) return
-        minutes = length!!
-        val needsAsk = Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsAsk) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else begin()
-    }
 
     // Tell the alarm whether the screen is being looked at, so it knows whether a notification is needed.
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
@@ -213,25 +183,6 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                 Small(listOfNotNull(row.whenText, row.lengthText, row.note).joinToString(" · "), Modifier.padding(top = 2.dp, bottom = 10.dp))
                 TagPicker(s.tags, name, onWash = false) { name = it }
                 PrimaryButton("Save", { vm.retag(row.id, name); editing = null }, Modifier.padding(top = 16.dp))
-            }
-        }
-    }
-
-    picking?.let { which ->
-        ModalBottomSheet(onDismissRequest = { picking = null }, containerColor = c.bg) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-                when (which) {
-                    Picking.TAG -> {
-                        H2("Focusing on")
-                        Small("Name what the time goes on. A habit linked to it counts these minutes.", Modifier.padding(top = 2.dp, bottom = 12.dp))
-                        TagPicker(s.tags, tag, onWash = false) { tag = it; picking = null }
-                    }
-                    Picking.TASK -> {
-                        H2("Planner task")
-                        Small("Work on one of today’s tasks.", Modifier.padding(top = 2.dp, bottom = 12.dp))
-                        TaskChips(s.taskChoices, task) { task = if (task == it) null else it; picking = null }
-                    }
-                }
             }
         }
     }
@@ -356,41 +307,7 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                 }
             }
 
-            Hero(Modifier.padding(top = 12.dp)) {
-                val shown = if (custom) customText.toIntOrNull() ?: 0 else minutes
-                val fill by animateFloatAsState((shown / 60f).coerceIn(0.08f, 1f), label = "dial")
-                Dial(fill, 168.dp, 12.dp) {
-                    Text(
-                        if (shown > 0) "$shown" else "–", color = c.fg,
-                        style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 52.sp, lineHeight = 56.sp)),
-                    )
-                    Small("minutes", color = c.mut)
-                }
-                DurationChips(
-                    presets = s.presets, minutes = minutes, custom = custom,
-                    onPreset = { custom = false; minutes = it; problem = null },
-                    onOther = { custom = true; problem = null },
-                    modifier = Modifier.padding(top = 16.dp),
-                )
-                if (custom) {
-                    Field(
-                        customText, { customText = it.filter(Char::isDigit).take(3); problem = null }, "Minutes, 1 to 180",
-                        label = "Minutes", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    )
-                }
-                Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ChoiceRow("Focusing on", tag) { picking = Picking.TAG }
-                    if (s.taskChoices.isNotEmpty()) ChoiceRow("Planner task", task) { picking = Picking.TASK }
-                }
-                if (!FocusAreas.counts(tag)) {
-                    Text(
-                        "This won't count as building. Choose Study, Work or Fit to earn scroll time.",
-                        Modifier.padding(top = 8.dp), color = c.mut, style = AppTheme.type.small,
-                    )
-                }
-                problem?.let { Text(it, Modifier.padding(top = 10.dp), color = c.bad, style = AppTheme.type.small) }
-                AccentButton("Start", ::startTimer, Modifier.padding(top = 16.dp))
-            }
+            FocusStartCard(s, vm, Modifier.padding(top = 12.dp))
 
             Row(Modifier.padding(top = 14.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 StatCard("TODAY", s.todayValue, s.todayNote, c.tintMint, Modifier.weight(1f))
@@ -437,14 +354,128 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
     }
 }
 
+
+/**
+ * Setting up a focus session: how long, on what (the three most used tags, then More for the rest), a planner task if
+ * there are any, and Start. The same card on the Focus page and the Build tab. [dial] shows the big minutes ring.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun FocusStartCard(s: FocusUi, vm: FocusViewModel, modifier: Modifier = Modifier, dial: Boolean = true, onStarted: () -> Unit = {}) {
+    val c = AppTheme.colors
+    val context = LocalContext.current
+    // What is being set up for the next session.
+    var minutes by rememberSaveable { mutableStateOf(25) }
+    var custom by rememberSaveable { mutableStateOf(false) }
+    var customText by rememberSaveable { mutableStateOf("") }
+    var task by rememberSaveable { mutableStateOf<String?>(null) }
+    var tag by rememberSaveable { mutableStateOf<String?>(null) }
+    // A session counts as building only under an area's name, so it starts on the area used last (Study at first).
+    var tagChosen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!tagChosen) {
+            tag = s.tags.firstOrNull { FocusAreas.counts(it) } ?: "Study"
+            tagChosen = true
+        }
+    }
+    var problem by rememberSaveable { mutableStateOf<String?>(null) }
+    // The sheet open for choosing a tag or a planner task, if any.
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+
+    fun begin() = vm.start(minutes, task, tag, onStarted)
+    // Android 13 and up asks before a notification can show. The timer starts either way.
+    val askForNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { begin() }
+    fun startTimer() {
+        val length = if (custom) customText.trim().toIntOrNull() else minutes
+        problem = Focus.problem(length)
+        if (problem != null) return
+        minutes = length!!
+        val needsAsk = Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsAsk) askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS) else begin()
+    }
+
+
+    picking?.let { which ->
+        ModalBottomSheet(onDismissRequest = { picking = null }, containerColor = c.bg) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+                when (which) {
+                    Picking.TAG -> {
+                        H2("Focusing on")
+                        Small("Name what the time goes on. A habit linked to it counts these minutes.", Modifier.padding(top = 2.dp, bottom = 12.dp))
+                        TagPicker(s.tags, tag, onWash = false) { tag = it; picking = null }
+                    }
+                    Picking.TASK -> {
+                        H2("Planner task")
+                        Small("Work on one of today’s tasks.", Modifier.padding(top = 2.dp, bottom = 12.dp))
+                        TaskChips(s.taskChoices, task) { task = if (task == it) null else it; picking = null }
+                    }
+                }
+            }
+        }
+    }
+
+
+    Hero(modifier) {
+        val shown = if (custom) customText.toIntOrNull() ?: 0 else minutes
+        if (dial) {
+            val fill by animateFloatAsState((shown / 60f).coerceIn(0.08f, 1f), label = "dial")
+            Dial(fill, 168.dp, 12.dp, Modifier.padding(bottom = 16.dp)) {
+                Text(
+                    if (shown > 0) "$shown" else "–", color = c.fg,
+                    style = AppTheme.type.tabular(AppTheme.type.big.copy(fontSize = 52.sp, lineHeight = 56.sp)),
+                )
+                Small("minutes", color = c.mut)
+            }
+        } else {
+            Text("How long", Modifier.fillMaxWidth().padding(bottom = 8.dp), color = c.mut, style = AppTheme.type.small)
+        }
+        DurationChips(
+            presets = s.presets, minutes = minutes, custom = custom,
+            onPreset = { custom = false; minutes = it; problem = null },
+            onOther = { custom = true; problem = null },
+            unit = if (dial) "" else "m",
+        )
+        if (custom) {
+            Field(
+                customText, { customText = it.filter(Char::isDigit).take(3); problem = null }, "Minutes, 1 to 180",
+                label = "Minutes", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+        // The three most used tags in a row (the chosen one takes the last place if it is not among them), then More.
+        Text("Focusing on", Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 8.dp), color = c.mut, style = AppTheme.type.small)
+        val quick = s.topTags.let { top -> if (tag == null || top.any { Focus.sameTag(it, tag) }) top else top.dropLast(1) + tag!! }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            quick.forEach { t ->
+                val on = Focus.sameTag(tag, t)
+                ColorChip(t, on, Modifier.weight(1f)) { tag = if (on) null else t }
+            }
+            ColorChip("More", false, Modifier.weight(1f)) { picking = Picking.TAG }
+        }
+        if (s.taskChoices.isNotEmpty()) ChoiceRow("Planner task", task, Modifier.padding(top = 10.dp)) { picking = Picking.TASK }
+        if (!FocusAreas.counts(tag)) {
+            Text(
+                "This won't count as building. Choose Study, Work or Fit to earn scroll time.",
+                Modifier.padding(top = 8.dp), color = c.mut, style = AppTheme.type.small,
+            )
+        }
+        problem?.let { Text(it, Modifier.padding(top = 10.dp), color = c.bad, style = AppTheme.type.small) }
+        val length = if (custom) customText.toIntOrNull() else minutes
+        AccentButton(
+            if (length == null || length <= 0) "Start" else "Start $length min" + (tag?.let { " of $it" } ?: ""),
+            ::startTimer, Modifier.padding(top = 16.dp),
+        )
+    }
+}
+
 private enum class Picking { TAG, TASK }
 
 /** One line on the wash: what it is, what is chosen (or "Optional"), and a chevron; tapping opens the choices. */
 @Composable
-private fun ChoiceRow(label: String, value: String?, onClick: () -> Unit) {
+private fun ChoiceRow(label: String, value: String?, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val c = AppTheme.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(c.bg.copy(alpha = 0.8f))
+        modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(c.bg.copy(alpha = 0.8f))
             .clickable(role = Role.Button, onClickLabel = "Choose", onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -501,9 +532,9 @@ private fun Pill(text: String) {
 
 /** The lengths in one row of equal chips (the dial already says "minutes"), then "Other". */
 @Composable
-private fun DurationChips(presets: List<Int>, minutes: Int, custom: Boolean, onPreset: (Int) -> Unit, onOther: () -> Unit, modifier: Modifier = Modifier) {
+private fun DurationChips(presets: List<Int>, minutes: Int, custom: Boolean, onPreset: (Int) -> Unit, onOther: () -> Unit, modifier: Modifier = Modifier, unit: String = "") {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        presets.forEach { m -> ColorChip("$m", !custom && minutes == m, Modifier.weight(1f), label = "$m minutes") { onPreset(m) } }
+        presets.forEach { m -> ColorChip("$m$unit", !custom && minutes == m, Modifier.weight(1f), label = "$m minutes") { onPreset(m) } }
         ColorChip("Other", custom, Modifier.weight(1.4f), onClick = onOther)
     }
 }
@@ -571,7 +602,7 @@ private fun ColorChip(text: String, selected: Boolean, modifier: Modifier = Modi
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text, color = if (selected) c.onAccent else c.fg,
+            text, color = if (selected) c.onAccent else c.fg, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             style = AppTheme.type.label.copy(fontSize = if (small) 14.sp else 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
         )
     }

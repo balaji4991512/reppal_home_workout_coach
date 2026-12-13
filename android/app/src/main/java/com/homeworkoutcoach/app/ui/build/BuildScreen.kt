@@ -14,7 +14,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,6 +40,8 @@ import com.homeworkoutcoach.app.ui.components.ProgressRing
 import com.homeworkoutcoach.app.ui.components.Small
 import com.homeworkoutcoach.app.ui.theme.AppIcons
 import com.homeworkoutcoach.app.ui.theme.AppTheme
+import com.homeworkoutcoach.app.ui.focus.FocusStartCard
+import com.homeworkoutcoach.app.ui.focus.FocusViewModel
 import com.homeworkoutcoach.app.ui.today.TodayViewModel
 import com.homeworkoutcoach.app.ui.today.WorkoutCardUi
 import com.homeworkoutcoach.engine.BuildScroll
@@ -57,17 +58,17 @@ fun BuildScreen(
     onBuilding: () -> Unit,
     vm: BuildViewModel = viewModel(factory = Factories.Build),
     today: TodayViewModel = viewModel(factory = Factories.Today),
+    focus: FocusViewModel = viewModel(factory = Factories.Focus),
 ) {
     val c = AppTheme.colors
     val ui by vm.ui.collectAsStateWithLifecycle()
     val day by today.ui.collectAsStateWithLifecycle()
+    val focusUi by focus.ui.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         vm.refresh()
         onPauseOrDispose {}
     }
-    var minutes by rememberSaveable { mutableIntStateOf(25) }
     var area by rememberSaveable { mutableStateOf("study") }
-    val areaName = BuildScroll.starterAreas.firstOrNull { it.id == area }?.name ?: "Study"
 
     Page {
         H1("Build")
@@ -99,15 +100,9 @@ fun BuildScreen(
             }
         }
 
-        // A focus session in one tap: how long, on what, Start.
+        // A focus session: the same card as on the Focus page, without the big dial.
         Section("Start a focus session")
-        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(15, 25, 45, 60).forEach { m -> Pill("${m}m", minutes == m, Modifier.weight(1f)) { minutes = m } }
-        }
-        Row(Modifier.padding(top = 8.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BuildScroll.starterAreas.forEach { a -> Pill(a.name, area == a.id, Modifier.weight(1f)) { area = a.id } }
-        }
-        AccentButton("Start $minutes min of $areaName", { vm.startFocus(minutes, areaName, onFocusStarted) }, Modifier.padding(top = 12.dp), icon = AppIcons.Play)
+        focusUi?.let { FocusStartCard(it, focus, Modifier.padding(top = 10.dp), dial = false, onStarted = onFocusStarted) }
 
         // Today's workout.
         Section("Today's workout")
@@ -115,7 +110,10 @@ fun BuildScreen(
 
         // Time built away from Wick, in a tap.
         Section("Add time")
-        Small("A class, a run, practice away from Wick. Counts as $areaName.")
+        Small("A class, a run, practice away from Wick.")
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BuildScroll.starterAreas.forEach { a -> Pill(a.name, area == a.id, Modifier.weight(1f)) { area = a.id } }
+        }
         Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(15, 30, 60).forEach { m -> Pill("+${m}m", false, Modifier.weight(1f)) { vm.addTime(area, m, 0) } }
         }

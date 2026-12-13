@@ -85,11 +85,13 @@ class FocusViewModel(
         watchBreaks()
     }
 
-    fun start(minutes: Int, taskTitle: String?, tag: String? = null) {
+    /** Starts a session, then [then] (the Build tab opens the Focus page once it is saved). */
+    fun start(minutes: Int, taskTitle: String?, tag: String? = null, then: () -> Unit = {}) {
         viewModelScope.launch {
             _finished.value = null
             _breakOver.value = null
             service.start(minutes, taskTitle, tag)
+            then()
         }
     }
 

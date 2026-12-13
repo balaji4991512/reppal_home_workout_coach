@@ -119,7 +119,7 @@ class FocusPresenterTest {
         assertEquals(listOf("c", "b", "a"), ui.sessions.map { it.id })
         assertEquals(listOf("Reading", "Piano"), ui.tags.take(2)) // latest used first
         assertEquals(1, ui.tags.count { it == "Reading" })
-        assertEquals(com.homeworkoutcoach.engine.Focus.starterTags, presenter.present(null, emptyList(), emptyList(), TODAY, ZONE).tags)
+        assertEquals(com.homeworkoutcoach.engine.Focus.starterTags + "Fit", presenter.present(null, emptyList(), emptyList(), TODAY, ZONE).tags)
     }
 
     @Test

@@ -54,6 +54,8 @@ data class FocusUi(
     val taskChoices: List<String>,
     /** The names to tag a session with: those used before, then the starters. */
     val tags: List<String>,
+    /** The three offered first: the most used, then Study, Work and Fit (the tags that count as building). */
+    val topTags: List<String>,
     val presets: List<Int>,
 )
 
@@ -65,6 +67,9 @@ internal fun compact(minutes: Int): String = when {
 }
 
 class FocusPresenter {
+    /** The tags that count as building, offered first until others are used more. */
+    private val areaTags = listOf("Study", "Work", "Fit")
+
     fun present(
         active: ActiveFocus?,
         sessions: List<FocusSession>,
@@ -112,7 +117,8 @@ class FocusPresenter {
             }.toMap(),
             taskChoices = tasks.filter { !it.done && !it.date.isAfter(today) }
                 .sortedWith(compareBy<Task> { it.date }.then(Tasks.order)).map { it.title }.distinct().take(6),
-            tags = Focus.tags(sessions),
+            tags = (Focus.tags(sessions) + areaTags).distinctBy { it.lowercase() },
+            topTags = Focus.topTags(sessions, areaTags),
             presets = Focus.presets,
         )
     }

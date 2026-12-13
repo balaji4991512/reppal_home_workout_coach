@@ -141,6 +141,18 @@ object Focus {
         return (used + starterTags).distinctBy { it.lowercase() }
     }
 
+    /**
+     * The [n] tags to offer first: the most used (by number of sessions, the latest first on a tie, spelled as last
+     * used), then [defaults] to fill any gap.
+     */
+    fun topTags(sessions: List<FocusSession>, defaults: List<String>, n: Int = 3): List<String> {
+        val used = sessions.filter { cleanTag(it.tag) != null }.groupBy { it.tag!!.trim().lowercase() }.values
+            .map { list -> list.maxBy { it.startMillis }.let { latest -> Triple(latest.tag!!.trim(), list.size, latest.startMillis) } }
+            .sortedWith(compareByDescending<Triple<String, Int, Long>> { it.second }.thenByDescending { it.third })
+            .map { it.first }
+        return (used + defaults).distinctBy { it.lowercase() }.take(n)
+    }
+
     /** Minutes under [tag] on each day, by when the sessions started. */
     fun minutesByDay(sessions: List<FocusSession>, tag: String, zone: ZoneId): Map<LocalDate, Int> =
         sessions.filter { sameTag(it.tag, tag) }.groupBy { day(it, zone) }.mapValues { (_, list) -> list.sumOf { it.actualMinutes } }

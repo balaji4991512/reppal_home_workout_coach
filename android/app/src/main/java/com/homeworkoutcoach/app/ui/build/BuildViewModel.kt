@@ -66,13 +66,6 @@ class BuildViewModel(private val app: Application, private val c: AppContainer) 
     }
 
     /** Starts a focus session (or finds the one running) and then opens the timer. */
-    fun startFocus(minutes: Int, tag: String, then: () -> Unit) {
-        viewModelScope.launch {
-            c.focusSessions.start(minutes, null, tag)
-            then()
-        }
-    }
-
     fun addTime(areaId: String, minutes: Int, daysAgo: Int) {
         viewModelScope.launch {
             tracker.addTime(areaId, minutes, daysAgo)
