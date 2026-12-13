@@ -91,6 +91,9 @@ class BuildLedgerTest {
         assertEquals(Streak(2, true), byName["Study"])
         // Friday needs 2 hours of work; Thursday too.
         assertEquals(Streak(0, false), byName["Work"])
+        // The last five days: before tracking began, then yesterday (60 built, 20 scrolled) and today won.
+        assertEquals((4L downTo 0L).map { today.minusDays(it) }, s.lastDays.map { it.first })
+        assertEquals(listOf(false, false, false, true, true), s.lastDays.map { it.second })
     }
 
     @Test

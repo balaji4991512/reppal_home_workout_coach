@@ -360,7 +360,7 @@ private fun AppNavHost(
         }
         composable(PRIVACY) { PrivacyScreen(appName, stringResource(R.string.privacy_contact), onBack = { nav.popBackStack() }) }
         composable(Dest.Today.route) {
-            TodayScreen(onStartWorkout = { go(Dest.Workout) }, onFocus = { go(Dest.Focus) })
+            TodayScreen(onStartWorkout = { go(Dest.Workout) }, onFocus = { go(Dest.Focus) }, onViewAll = { go(Dest.Progress) })
         }
         composable(Tab.Plan.root) {
             HubScreen(Tab.Plan, started, onOpen, header = {

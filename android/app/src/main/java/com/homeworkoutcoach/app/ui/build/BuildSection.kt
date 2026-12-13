@@ -68,7 +68,14 @@ import kotlinx.coroutines.delay
  * left, each area's streak, and ways to build. Until it is set up, the three setup steps instead of the numbers.
  */
 @Composable
-fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel = viewModel(factory = Factories.Build)) {
+fun BuildSection(
+    date: String,
+    greeting: String,
+    onFocus: () -> Unit,
+    onWorkout: () -> Unit,
+    onViewAll: () -> Unit,
+    vm: BuildViewModel = viewModel(factory = Factories.Build),
+) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     // Permissions are granted in Android settings, so look again on coming back; and keep the clock moving.
     LifecycleResumeEffect(Unit) {
@@ -85,129 +92,24 @@ fun BuildSection(onFocus: () -> Unit, onWorkout: () -> Unit, vm: BuildViewModel 
     var picking by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var log by remember { mutableStateOf(false) }
-
+    var info by remember { mutableStateOf(false) }
     var editingPlan by remember { mutableStateOf(false) }
-    PlanLine(u.plan) { editingPlan = true }
-    StreakCard(u.summary, onBuilt = { vm.loadItems(); log = true })
+    val openLog = { vm.loadItems(); log = true }
+
+    HomeHero(date, greeting, u.summary, onStreak = openLog)
+    PlanRow(u.plan) { editingPlan = true }
+    BalanceCard(u.summary, onBuilt = openLog, onInfo = { info = true })
     if (!u.setUp) SetupCard(u, onPick = { picking = true })
     if (u.setUp && u.guardStuck) GuardStuck()
-    AreaRow(u.summary)
-    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickButton("Focus", AppIcons.Timer, true, Modifier.weight(1f), onFocus)
-        QuickButton("Workout", AppIcons.Dumbbell, false, Modifier.weight(1f), onWorkout)
-        QuickButton("Add time", AppIcons.Plus, false, Modifier.weight(1f)) { adding = true }
-    }
-    if (u.setUp) BlockedRow(u.apps.size) { picking = true }
+    JourneyRow(u.summary, onViewAll)
+    if (u.setUp) BlockedLine(u.apps.size) { picking = true }
+    HomeActions(onFocus, onWorkout, onAdd = { adding = true })
 
+    if (info) EarnInfo { info = false }
     if (picking) AppPicker(vm, u.apps, onDone = { picking = false })
     if (editingPlan) PlanEditor(u.plan.orEmpty(), onSave = { vm.setPlan(it); editingPlan = false }, onDismiss = { editingPlan = false })
     if (log) BuildLog(vm, onAdd = { adding = true }, onDone = { log = false })
     if (adding) AddTimeSheet(onSave = { area, minutes, ago -> vm.addTime(area, minutes, ago); adding = false }, onDismiss = { adding = false })
-}
-
-@Composable
-private fun StreakCard(s: BuildSummary, onBuilt: () -> Unit) {
-    val c = AppTheme.colors
-    // The streak.
-    Row(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.accentSoft).padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Flame(46.dp, lit = s.main.days > 0 || s.won)
-        Column(Modifier.padding(start = 14.dp).weight(1f)) {
-            Text(if (s.main.days == 1) "1 day" else "${s.main.days} days", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 26.sp, lineHeight = 30.sp))
-            Small(
-                when {
-                    s.main.spareUsedThisWeek -> "building more than scrolling · spare day used"
-                    else -> "building more than scrolling"
-                },
-            )
-        }
-    }
-    // The day's score: built (the number that matters, tap to correct it) against scrolled, then the scroll time left.
-    val allowed = (s.allowanceMillis / 60_000L).toInt()
-    Column(
-        Modifier.padding(top = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.soft)
-            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(22.dp)).padding(16.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt)) {
-                Small("Built today")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Flame(26.dp)
-                    Text(GateActivity.minutes(s.builtMinutes), color = c.accent, style = AppTheme.type.h1.copy(fontSize = 28.sp, lineHeight = 32.sp))
-                }
-            }
-            Box(Modifier.width(1.dp).height(44.dp).background(c.bd))
-            Column(Modifier.weight(1f).padding(start = 16.dp)) {
-                Small("Scrolled")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(AppIcons.Phone, null, Modifier.size(22.dp), tint = c.scroll)
-                    Text(
-                        "${GateActivity.minutes(s.scrollMinutes)} / ${GateActivity.minutes(allowed)}", color = c.fg,
-                        style = AppTheme.type.h1.copy(fontSize = 22.sp, lineHeight = 28.sp),
-                    )
-                }
-            }
-        }
-        Box(Modifier.padding(top = 14.dp).fillMaxWidth().height(8.dp).clip(RoundedCornerShape(99.dp)).background(c.accentSoft)) {
-            Box(
-                Modifier.fillMaxWidth((s.scrollMinutes / maxOf(allowed, 1).toFloat()).coerceIn(0.02f, 1f)).height(8.dp)
-                    .clip(RoundedCornerShape(99.dp)).background(Brush.horizontalGradient(listOf(c.coral, c.accent))),
-            )
-        }
-        Row(Modifier.padding(top = 8.dp)) {
-            Text("${GateActivity.clock(s.balanceMillis)} left", color = c.fg, style = AppTheme.type.small.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-            Text(" · 25 min building earns 5 more", color = c.mut, style = AppTheme.type.small)
-        }
-    }
-}
-
-@Composable
-private fun AreaRow(s: BuildSummary) {
-    val c = AppTheme.colors
-    Row(Modifier.padding(top = 10.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        s.areas.forEach { (area, streak) ->
-            val off = (area.rule as? AreaRule.Minutes)?.let { java.time.LocalDate.now().dayOfWeek !in it.days } == true
-            Column(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(c.soft)
-                    .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp)).padding(vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(area.name, color = c.mut, style = AppTheme.type.small)
-                if (off) {
-                    Text("Off today", color = c.mut, style = AppTheme.type.small, modifier = Modifier.padding(top = 6.dp))
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("${streak.days}", color = c.fg, style = AppTheme.type.h1.copy(fontSize = 22.sp, lineHeight = 26.sp))
-                        Flame(18.dp, lit = streak.days > 0)
-                    }
-                    if (streak.spareUsedThisWeek) Text("Spare used", color = c.mut, style = AppTheme.type.small.copy(fontSize = 11.sp, lineHeight = 14.sp))
-                }
-            }
-        }
-    }
-}
-
-/** Home's way into the blocked apps: how many, and a tap to change them. */
-@Composable
-private fun BlockedRow(count: Int, onClick: () -> Unit) {
-    val c = AppTheme.colors
-    Row(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.soft)
-            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.Lock, null, Modifier.size(18.dp), tint = c.accent)
-        }
-        Column(Modifier.padding(start = 12.dp).weight(1f)) {
-            Text("Blocked apps", color = c.fg, style = AppTheme.type.bodyStrong)
-            Small(if (count == 1) "1 app · tap to add or remove" else "$count apps · tap to add or remove")
-        }
-        Icon(AppIcons.ChevronRight, null, Modifier.size(18.dp), tint = c.mut)
-    }
 }
 
 @Composable
@@ -435,40 +337,6 @@ private fun ReadableBars() {
         androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
             isAppearanceLightStatusBars = light
             isAppearanceLightNavigationBars = light
-        }
-    }
-}
-
-/** Today's plan, written on the morning screen; tap to write or change it. */
-@Composable
-private fun QuickButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, main: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = AppTheme.colors
-    Row(
-        modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(99.dp)).background(if (main) c.accent else c.accentSoft)
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, null, Modifier.size(18.dp), tint = if (main) c.onAccent else c.accent)
-        Text(text, color = if (main) c.onAccent else c.accent, style = AppTheme.type.label, modifier = Modifier.padding(start = 6.dp))
-    }
-}
-
-@Composable
-private fun PlanLine(plan: String?, onEdit: () -> Unit) {
-    val c = AppTheme.colors
-    Row(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.soft)
-            .border(androidx.compose.foundation.BorderStroke(1.dp, c.bd), RoundedCornerShape(18.dp))
-            .clickable(role = Role.Button, onClickLabel = "Change today's plan", onClick = onEdit).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(c.accentSoft), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.Calendar, null, Modifier.size(20.dp), tint = c.accent)
-        }
-        Column(Modifier.padding(start = 10.dp).weight(1f)) {
-            Small("Today's plan")
-            Text(plan ?: "Write what, when and where", color = if (plan == null) c.mut else c.fg, style = AppTheme.type.body)
         }
     }
 }

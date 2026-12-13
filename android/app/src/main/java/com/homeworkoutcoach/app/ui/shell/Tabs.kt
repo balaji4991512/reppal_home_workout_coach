@@ -12,10 +12,10 @@ data class HubPage(val label: String, val blurb: String, val icon: ImageVector, 
  * card opens that page. [root] is the tab's own route.
  */
 enum class Tab(val label: String, val icon: ImageVector, val root: String, val tagline: String, val pages: List<HubPage>) {
-    Today("Home", AppIcons.Sun, "today", "", emptyList()),
+    Today("Home", AppIcons.House, "today", "", emptyList()),
 
     Build(
-        "Build", AppIcons.Timer, "hub/build", "Everything here earns your scroll time.",
+        "Build", AppIcons.Bars, "hub/build", "Everything here earns your scroll time.",
         listOf(
             HubPage("Focus", "A timer for time you set aside", AppIcons.Timer, "focus"),
             HubPage("Workout", "Today's workout and your week", AppIcons.Dumbbell, "week", needsPlan = true),
@@ -24,7 +24,7 @@ enum class Tab(val label: String, val icon: ImageVector, val root: String, val t
     ),
 
     Plan(
-        "Plan", AppIcons.List, "hub/plan", "What you're going to do.",
+        "Plan", AppIcons.Calendar, "hub/plan", "What you're going to do.",
         listOf(
             HubPage("Planner", "Tasks for today and the days ahead", AppIcons.Planner, "planner"),
             HubPage("Habits", "Things you do each day or week", AppIcons.List, "habits"),

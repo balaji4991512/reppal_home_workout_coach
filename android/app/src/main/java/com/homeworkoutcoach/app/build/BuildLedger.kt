@@ -25,6 +25,8 @@ data class BuildSummary(
     val main: Streak,
     val areas: List<Pair<Area, Streak>>,
     val emergenciesLeft: Int,
+    /** The last five days ending today, and whether each was won (built more than scrolled). Days before tracking began are not. */
+    val lastDays: List<Pair<LocalDate, Boolean>> = emptyList(),
 )
 
 /**
@@ -95,6 +97,7 @@ class BuildLedger(
             main = BuildScroll.mainStreak(today, since, day),
             areas = areas.map { it to BuildScroll.areaStreak(it, today, since, day) },
             emergenciesLeft = (rules.emergenciesPerDay - emergenciesUsed).coerceAtLeast(0),
+            lastDays = (4L downTo 0L).map { today.minusDays(it) }.map { d -> d to (!d.isBefore(since) && BuildScroll.won(day(d))) },
         )
     }
 

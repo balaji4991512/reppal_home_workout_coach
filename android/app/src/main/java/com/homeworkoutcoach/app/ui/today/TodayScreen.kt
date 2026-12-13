@@ -65,14 +65,13 @@ import com.homeworkoutcoach.engine.HabitKind
 fun TodayScreen(
     onStartWorkout: () -> Unit,
     onFocus: () -> Unit,
+    onViewAll: () -> Unit,
     vm: TodayViewModel = viewModel(factory = Factories.Today),
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val s = ui ?: return
     Page {
-        Small(s.date)
-        H1(s.greeting, Modifier.padding(top = 4.dp))
-        com.homeworkoutcoach.app.ui.build.BuildSection(onFocus = onFocus, onWorkout = onStartWorkout)
+        com.homeworkoutcoach.app.ui.build.BuildSection(s.date, s.greeting, onFocus = onFocus, onWorkout = onStartWorkout, onViewAll = onViewAll)
     }
 }
 
