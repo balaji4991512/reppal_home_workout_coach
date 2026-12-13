@@ -284,14 +284,23 @@ private fun ColumnScope.BlockedAppsBody(vm: BuildViewModel, picked: List<String>
     Small("Wick shows up when these open and blocks them when your earned time runs out. Calls, messages, mail, work and money apps are left open.")
     com.homeworkoutcoach.app.ui.components.Field(query, { query = it }, "Search apps", Modifier.padding(top = 12.dp))
     val all = remember { vm.defaultBlocked().toSet() }
-    val allBlocked = chosen.isNotEmpty() && chosen.containsAll(all)
-    Text(
-        if (allBlocked) "Unblock all" else "Block all except essentials", color = c.accent, style = AppTheme.type.label,
-        modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
-            chosen = if (allBlocked) emptySet() else all
-            vm.setApps(chosen.toList())
-        }.padding(vertical = 8.dp),
-    )
+    val allBlocked = chosen.containsAll(all)
+    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (!allBlocked) Text(
+            "Block all except essentials", color = c.accent, style = AppTheme.type.label,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
+                chosen = chosen + all
+                vm.setApps(chosen.toList())
+            }.padding(vertical = 8.dp),
+        )
+        if (chosen.isNotEmpty()) Text(
+            "Unblock all", color = c.accent, style = AppTheme.type.label,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
+                chosen = emptySet()
+                vm.setApps(emptyList())
+            }.padding(vertical = 8.dp),
+        )
+    }
     LazyColumn(Modifier.weight(1f)) {
         items(shown, key = { it.pkg }) { a ->
             val on = a.pkg in chosen
