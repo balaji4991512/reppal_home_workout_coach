@@ -215,7 +215,7 @@ fun FocusScreen(vm: FocusViewModel = viewModel(factory = Factories.Focus)) {
                             color = c.mut, style = AppTheme.type.body.copy(fontSize = 20.sp),
                         )
                     }
-                    com.homeworkoutcoach.app.ui.components.MascotScene(160.dp, Modifier.align(Alignment.BottomCenter), if (running.paused) com.homeworkoutcoach.app.ui.components.Pose.IDLE else com.homeworkoutcoach.app.ui.components.Pose.FOCUS)
+                    com.homeworkoutcoach.app.ui.components.MascotScene(if (running.paused) 160.dp else 124.dp, Modifier.align(Alignment.BottomCenter), if (running.paused) com.homeworkoutcoach.app.ui.components.Pose.IDLE else com.homeworkoutcoach.app.ui.components.Pose.FOCUS)
                 }
                 Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (running.paused) {

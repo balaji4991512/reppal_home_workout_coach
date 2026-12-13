@@ -24,7 +24,7 @@ enum class Pose(@DrawableRes val res: Int) {
     IDLE(R.drawable.wick_flame_focus_idle),
 
     /** Eyes closed, concentrating: a running focus session. */
-    FOCUS(R.drawable.wick_flame_focus_active),
+    FOCUS(R.drawable.wick_meditating),
 
     /** Asleep with a "zzz": the break. */
     SLEEP(R.drawable.wick_flame_break_sleepy),

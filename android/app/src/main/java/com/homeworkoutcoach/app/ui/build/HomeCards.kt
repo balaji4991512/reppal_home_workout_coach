@@ -80,21 +80,26 @@ private val Card = RoundedCornerShape(26.dp)
 @Composable
 internal fun HomeHero(date: String, greeting: String, s: BuildSummary, onStreak: () -> Unit) {
     val c = AppTheme.colors
-    val hero = painterResource(R.drawable.home_hero)
+    val hero = painterResource(R.drawable.wick_hiking)
     val art = hasArt(hero)
     Box(Modifier.fillMaxWidth()) {
         Box(
             Modifier.bleed(20.dp).height(if (art) 236.dp else 170.dp)
                 .background(Brush.verticalGradient(listOf(c.bg, c.accentSoft.copy(alpha = 0.8f), c.bg))),
         ) {
-            if (art) Image(hero, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.BottomEnd)
+            if (art) {
+                Image(
+                    hero, null, Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp).height(172.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
         }
         // With the picture the words keep to its left; without it they have the width.
-        Column(Modifier.padding(top = 4.dp).fillMaxWidth(if (art) 0.6f else 1f)) {
+        Column(Modifier.padding(top = 4.dp).fillMaxWidth(if (art) 0.56f else 1f)) {
             Text(date, color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small)
             Text(
                 greeting, Modifier.padding(top = 2.dp), color = c.fg, maxLines = 1, softWrap = false,
-                style = AppTheme.type.h1.copy(fontSize = if (art) 30.sp else 34.sp, lineHeight = 38.sp),
+                style = AppTheme.type.h1.copy(fontSize = if (art) 28.sp else 34.sp, lineHeight = 36.sp),
             )
             Text("Build a little more than you scroll ✨", Modifier.padding(top = 4.dp), color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small)
         }
@@ -280,9 +285,9 @@ internal fun JourneyRow(s: BuildSummary, onViewAll: () -> Unit) {
         s.areas.forEach { (area, streak) ->
             val off = (area.rule as? AreaRule.Minutes)?.let { java.time.LocalDate.now().dayOfWeek !in it.days } == true
             val (icon, tint, bg, pic) = when (area.id) {
-                "fit" -> Look(AppIcons.Dumbbell, c.accent, t.pinkSoft, R.drawable.journey_fit)
-                "work" -> Look(AppIcons.Laptop, t.blue, t.blueSoft, R.drawable.journey_work)
-                else -> Look(AppIcons.Book, c.accent, t.lavender, R.drawable.journey_study)
+                "fit" -> Look(AppIcons.Dumbbell, c.accent, t.pinkSoft, R.drawable.wick_workout)
+                "work" -> Look(AppIcons.Laptop, t.blue, t.blueSoft, R.drawable.wick_working)
+                else -> Look(AppIcons.Book, c.accent, t.lavender, R.drawable.wick_studying)
             }
             val picture = painterResource(pic)
             val art = hasArt(picture)
@@ -307,7 +312,10 @@ internal fun JourneyRow(s: BuildSummary, onViewAll: () -> Unit) {
                     }
                 }
                 if (art) {
-                    Image(picture, null, Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter)
+                    Image(
+                        picture, null, Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp, bottom = 8.dp),
+                        contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
+                    )
                 }
             }
         }
