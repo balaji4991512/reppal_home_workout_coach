@@ -80,23 +80,26 @@ private val Card = RoundedCornerShape(26.dp)
 @Composable
 internal fun HomeHero(date: String, greeting: String, s: BuildSummary, onStreak: () -> Unit) {
     val c = AppTheme.colors
+    val hero = painterResource(R.drawable.home_hero)
+    val art = hasArt(hero)
     Box(Modifier.fillMaxWidth()) {
         Box(
-            Modifier.bleed(20.dp).height(236.dp)
+            Modifier.bleed(20.dp).height(if (art) 236.dp else 170.dp)
                 .background(Brush.verticalGradient(listOf(c.bg, c.accentSoft.copy(alpha = 0.8f), c.bg))),
         ) {
-            Image(
-                painterResource(R.drawable.home_hero), null, Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop, alignment = Alignment.BottomEnd,
-            )
+            if (art) Image(hero, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.BottomEnd)
         }
-        Column(Modifier.padding(top = 4.dp).fillMaxWidth(0.62f)) {
-            Text(date, color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.body)
-            Text(greeting, Modifier.padding(top = 2.dp), color = c.fg, style = AppTheme.type.h1.copy(fontSize = 36.sp, lineHeight = 40.sp))
-            Text("Build a little more than you scroll ✨", Modifier.padding(top = 6.dp), color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small)
+        // With the picture the words keep to its left; without it they have the width.
+        Column(Modifier.padding(top = 4.dp).fillMaxWidth(if (art) 0.6f else 1f)) {
+            Text(date, color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small)
+            Text(
+                greeting, Modifier.padding(top = 2.dp), color = c.fg, maxLines = 1, softWrap = false,
+                style = AppTheme.type.h1.copy(fontSize = if (art) 30.sp else 34.sp, lineHeight = 38.sp),
+            )
+            Text("Build a little more than you scroll ✨", Modifier.padding(top = 4.dp), color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small)
         }
         Column {
-            Spacer(Modifier.height(200.dp))
+            Spacer(Modifier.height(if (art) 200.dp else 128.dp))
             StreakCard(s, onStreak)
         }
     }
@@ -112,15 +115,15 @@ private fun StreakCard(s: BuildSummary, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            Modifier.weight(1.3f).clip(RoundedCornerShape(20.dp)).background(t.lavender)
+            Modifier.weight(1.25f).clip(RoundedCornerShape(20.dp)).background(t.lavender)
                 .clickable(role = Role.Button, onClickLabel = "See today's building", onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Flame(40.dp, lit = days > 0 || s.won)
-            Column(Modifier.padding(start = 8.dp).weight(1f)) {
+            Flame(34.dp, lit = days > 0 || s.won)
+            Column(Modifier.padding(start = 6.dp).weight(1f)) {
                 Text(
                     if (days == 1) "1 day streak" else "$days days streak", color = c.fg, maxLines = 1,
-                    style = AppTheme.type.h2.copy(fontSize = 18.sp, lineHeight = 22.sp, fontWeight = FontWeight.Bold),
+                    style = AppTheme.type.h2.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold),
                 )
                 Text(
                     when {
@@ -128,16 +131,16 @@ private fun StreakCard(s: BuildSummary, onClick: () -> Unit) {
                         s.main.spareUsedThisWeek -> "Spare day used this week"
                         else -> "You're building more than scrolling!"
                     },
-                    color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small.copy(fontSize = 12.sp, lineHeight = 15.sp), maxLines = 2,
+                    color = c.fg.copy(alpha = 0.75f), style = AppTheme.type.small.copy(fontSize = 11.sp, lineHeight = 14.sp), maxLines = 3,
                 )
             }
             Icon(AppIcons.ChevronRight, null, Modifier.size(16.dp), tint = c.fg)
         }
-        Row(Modifier.weight(1f).padding(start = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+        Row(Modifier.weight(1f).padding(start = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             s.lastDays.forEach { (day, won) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = c.fg, style = AppTheme.type.small.copy(fontSize = 11.sp, lineHeight = 14.sp))
-                    Flame(22.dp, Modifier.padding(top = 4.dp), lit = won)
+                    Flame(20.dp, Modifier.padding(top = 4.dp), lit = won)
                 }
             }
         }
@@ -184,7 +187,7 @@ internal fun BalanceCard(s: BuildSummary, onBuilt: () -> Unit, onInfo: () -> Uni
                 tint = c.fg,
             )
         }
-        Row(Modifier.padding(top = 8.dp, end = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = 8.dp, end = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.Top) {
             Row(
                 Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClickLabel = "See or change today's building", onClick = onBuilt),
                 verticalAlignment = Alignment.Top,
@@ -192,20 +195,20 @@ internal fun BalanceCard(s: BuildSummary, onBuilt: () -> Unit, onInfo: () -> Uni
                 IconDot(AppIcons.Target, c.accent, c.accentSoft)
                 Column(Modifier.padding(start = 8.dp)) {
                     Text("Built today", color = c.fg, style = AppTheme.type.body)
-                    Text(GateActivity.minutes(s.builtMinutes), color = c.fg, style = AppTheme.type.h1.copy(fontSize = 36.sp, lineHeight = 42.sp, fontWeight = FontWeight.ExtraBold))
+                    Text(GateActivity.minutes(s.builtMinutes), color = c.fg, style = AppTheme.type.h1.copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold), maxLines = 1)
                 }
             }
-            Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(64.dp).background(c.bd))
+            Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp).width(1.dp).height(60.dp).background(c.bd))
             Row(Modifier.weight(1f), verticalAlignment = Alignment.Top) {
                 IconDot(AppIcons.Phone, t.pink, t.pinkSoft)
                 Column(Modifier.padding(start = 8.dp)) {
                     Text("Scrolled", color = c.fg, style = AppTheme.type.body)
                     Text(
                         buildAnnotatedString {
-                            withStyle(SpanStyle(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)) { append(GateActivity.minutes(s.scrollMinutes)) }
+                            withStyle(SpanStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)) { append(GateActivity.minutes(s.scrollMinutes)) }
                             withStyle(SpanStyle(fontSize = 16.sp, color = c.fg.copy(alpha = 0.7f))) { append(" / ${GateActivity.minutes(allowed)}") }
                         },
-                        color = c.fg, style = AppTheme.type.h1.copy(lineHeight = 42.sp), maxLines = 1, softWrap = false,
+                        color = c.fg, style = AppTheme.type.h1.copy(lineHeight = 40.sp), maxLines = 1, softWrap = false,
                     )
                 }
             }
@@ -217,13 +220,13 @@ internal fun BalanceCard(s: BuildSummary, onBuilt: () -> Unit, onInfo: () -> Uni
             )
         }
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppIcons.Clock, null, Modifier.size(20.dp), tint = c.fg)
+            Icon(AppIcons.Clock, null, Modifier.size(18.dp), tint = c.fg)
             Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${GateActivity.clock(s.balanceMillis)} left") }
                     withStyle(SpanStyle(color = c.fg.copy(alpha = 0.75f))) { append(" · 25 min building earns 5 more") }
                 },
-                Modifier.padding(start = 10.dp), color = c.fg, style = AppTheme.type.body,
+                Modifier.padding(start = 8.dp), color = c.fg, style = AppTheme.type.small, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -281,8 +284,10 @@ internal fun JourneyRow(s: BuildSummary, onViewAll: () -> Unit) {
                 "work" -> Look(AppIcons.Laptop, t.blue, t.blueSoft, R.drawable.journey_work)
                 else -> Look(AppIcons.Book, c.accent, t.lavender, R.drawable.journey_study)
             }
+            val picture = painterResource(pic)
+            val art = hasArt(picture)
             Column(
-                Modifier.weight(1f).height(186.dp).clip(RoundedCornerShape(22.dp)).background(bg)
+                Modifier.weight(1f).height(if (art) 186.dp else 84.dp).clip(RoundedCornerShape(22.dp)).background(bg)
                     .border(BorderStroke(1.dp, c.soft.copy(alpha = 0.7f)), RoundedCornerShape(22.dp)),
             ) {
                 Row(Modifier.padding(start = 10.dp, end = 6.dp, top = 12.dp), verticalAlignment = Alignment.Top) {
@@ -301,14 +306,16 @@ internal fun JourneyRow(s: BuildSummary, onViewAll: () -> Unit) {
                         }
                     }
                 }
-                Image(
-                    painterResource(pic), null, Modifier.fillMaxWidth().weight(1f),
-                    contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter,
-                )
+                if (art) {
+                    Image(picture, null, Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Fit, alignment = Alignment.BottomCenter)
+                }
             }
         }
     }
 }
+
+/** The picture files start as 1-pixel blanks until the artwork arrives; lay out without them until then. */
+private fun hasArt(p: androidx.compose.ui.graphics.painter.Painter) = p.intrinsicSize.width > 4f
 
 private data class Look(val icon: ImageVector, val tint: Color, val bg: Color, @DrawableRes val pic: Int)
 
@@ -340,9 +347,9 @@ internal fun HomeActions(onFocus: () -> Unit, onWorkout: () -> Unit, onAdd: () -
     val c = AppTheme.colors
     Row(Modifier.padding(top = 14.dp).fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            Modifier.weight(1.75f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
+            Modifier.weight(1.8f).fillMaxHeight().clip(RoundedCornerShape(24.dp))
                 .background(Brush.linearGradient(listOf(c.coral, c.accent)))
-                .clickable(role = Role.Button, onClick = onFocus).padding(horizontal = 16.dp),
+                .clickable(role = Role.Button, onClick = onFocus).padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -353,7 +360,10 @@ internal fun HomeActions(onFocus: () -> Unit, onWorkout: () -> Unit, onAdd: () -
                     }
                     Text("Focus", Modifier.padding(start = 10.dp), color = c.onAccent, style = AppTheme.type.h2.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold))
                 }
-                Text("Start a focus session", Modifier.padding(top = 2.dp), color = c.onAccent.copy(alpha = 0.9f), style = AppTheme.type.small)
+                Text(
+                    "Start a focus session", Modifier.padding(top = 2.dp), color = c.onAccent.copy(alpha = 0.9f), maxLines = 1,
+                    style = AppTheme.type.small.copy(fontSize = 13.sp),
+                )
             }
         }
         SoftAction("Workout", AppIcons.Dumbbell, Modifier.weight(1f), onWorkout)
@@ -372,6 +382,6 @@ private fun SoftAction(text: String, icon: ImageVector, modifier: Modifier, onCl
         verticalArrangement = Arrangement.Center,
     ) {
         Icon(icon, null, Modifier.size(28.dp), tint = c.accent)
-        Text(text, Modifier.padding(top = 4.dp), color = c.accent, style = AppTheme.type.bodyStrong.copy(fontWeight = FontWeight.Bold))
+        Text(text, Modifier.padding(top = 4.dp), color = c.accent, maxLines = 1, style = AppTheme.type.bodyStrong.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
     }
 }
